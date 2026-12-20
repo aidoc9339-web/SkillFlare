@@ -678,6 +678,141 @@
         padding: 11px;
       }
     }
+    #quick {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+    }
+    #quick button {
+      padding: 6px 2px;
+      font-size: 12px;
+      background: #1b1f2c;
+    }
+    #quick button:hover,
+    #quick button.chosen {
+      background: #322b4e;
+      border-color: #ac97ff;
+      color: white;
+    }
+    #quick button:nth-child(4),
+    #quick button:nth-child(5) {
+      color: #ffbf95;
+    }
+    #quick button.chosen {
+      box-shadow: inset 0 -2px #b69aff;
+    }
+    #controls > div {
+      margin: 10px 0;
+    }
+    #motion {
+      color: #c7b6ff;
+    }
+    @media (min-width: 831px) {
+      aside:last-child {
+        max-height: calc(100vh - 72px);
+        overflow: auto;
+        scrollbar-width: thin;
+      }
+      #stage {
+        min-height: 274px;
+      }
+    }
+    @media (max-width: 1080px) {
+      #quick button {
+        font-size: 11px;
+        white-space: normal;
+      }
+    }
+    #anim {
+      border: 1px solid #474264;
+      border-radius: 10px;
+      background: #191a2a;
+      padding: 10px;
+    }
+    #anim button,
+    #anim select {
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+    #anim .row,
+    section > .row {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #keyMode.on,
+    #anim .on {
+      background: #6446aa;
+      color: white;
+    }
+    #values {
+      margin: 9px 0;
+    }
+    #values label {
+      font-size: 11px;
+      color: #c3c7dc;
+    }
+    #values input {
+      margin-left: 4px;
+      width: 57px;
+      background: #0d0f19;
+      border: 1px solid #484960;
+      border-radius: 5px;
+      padding: 4px;
+    }
+    #keyList {
+      overflow: auto;
+      white-space: nowrap;
+      margin-bottom: 5px;
+    }
+    #keyList button {
+      margin-right: 4px;
+      color: #d7c4ff;
+    }
+    #stage.edit #view {
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .tag,
+    .foot {
+      pointer-events: none;
+    }
+    #maker {
+      gap: 7px;
+      background: #171a26;
+      border-radius: 10px;
+      padding: 8px;
+      border: 1px solid #383849;
+    }
+    #maker select,
+    #maker button {
+      font-size: 13px;
+      padding: 8px;
+      min-width: 0;
+    }
+    #maker select {
+      flex: 1;
+    }
+    #ultimate {
+      color: #ffe2ac;
+      border-color: #816441;
+      background: #342736;
+    }
+    #normal {
+      background: #233f50;
+      color: #94efff;
+    }
+    #kind {
+      font-size: 11px;
+      color: #cbb2ff;
+    }
+    #maker button.on {
+      box-shadow: 0 0 0 1px #ffe8ad;
+    }
+    @media (max-width: 620px) {
+      #maker select {
+        flex-basis: 43%;
+      }
+    }
   </style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
@@ -686,8 +821,8 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.0</b>
-    <button id="library" data-en="✦  1,000 presets">✦ 프리셋 1,000</button
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.1</b>
+    <button id="library" data-en="✦  2,000 presets">✦ 프리셋 2,000</button
     ><button hidden id="restore" data-en="Previous project">이전 작업</button
     ><button class="push" id="lang">EN</button
     ><label class="btn"
@@ -715,12 +850,48 @@
       <div class="row">
         <h2 id="title"></h2>
         <small id="sub"></small
-        ><button class="push" id="grid" aria-pressed="true" title="Grid">
-          ▦
-        </button>
+        ><button class="push" id="sequence" data-en="Combo demo">
+          연계 예제</button
+        ><button id="keyMode" data-en="◆ Path & keys">◆ 경로 편집</button
+        ><button id="grid" aria-pressed="true" title="Grid">▦</button>
+      </div>
+      <div class="row" id="maker">
+        <select id="family" aria-label="Skill family"></select
+        ><select id="pattern" aria-label="Skill pattern"></select
+        ><button id="normal" data-en="Basic">일반기</button
+        ><button id="ultimate" data-en="✦ Ultimate">✦ 궁극기</button
+        ><span id="kind"></span>
+      </div>
+      <div id="quick"></div>
+      <div id="anim" hidden>
+        <div class="row">
+          <button id="ink" data-en="Draw path">경로 그리기</button
+          ><button id="stamp" data-en="＋ Key">＋ 키 추가</button
+          ><button id="dropKey" data-en="Remove key">키 삭제</button
+          ><button id="undoKeys" data-en="Undo">실행 취소</button
+          ><select id="curve">
+            <option value="linear" data-en="Linear">등속</option>
+            <option value="smooth" data-en="Smooth">부드럽게</option>
+            <option value="hold" data-en="Hold">유지</option>
+          </select>
+        </div>
+        <div class="row" id="values"></div>
+        <div id="keyList"></div>
+        <small id="keyHelp"></small>
       </div>
       <div id="stage" class="grid">
-        <canvas id="view" width="768" height="768"></canvas>
+        <small
+          hidden
+          id="target"
+          style="
+            position: absolute;
+            top: 42px;
+            left: 18px;
+            pointer-events: none;
+          "
+          data-en="Preview dummy · excluded from PNG"
+          >연습 모형 · PNG 출력 제외</small
+        ><canvas id="view" width="768" height="768"></canvas>
         <div class="tag">
           <i></i> PREVIEW <span id="time" class="push"></span>
         </div>
@@ -815,6 +986,8 @@
       ><span id="page" class="num"></span><button id="more">›</button>
     </div>
   </dialog>
+  <script src="skills.js"></script>
   <script src="catalog.js"></script>
   <script src="studio.js"></script>
+  <script src="paths.js"></script>
 </html>

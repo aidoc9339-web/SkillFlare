@@ -6,7 +6,9 @@ const { catalog, build } = Flare;
 const hashes = new Set(),
   canvas = createCanvas(64, 64),
   ctx = canvas.getContext("2d");
-for (const { code } of catalog) {
+const [from, to] = process.argv.slice(2).map(Number);
+const sample = catalog.slice(from, to);
+for (const { code } of sample) {
   const p = build(code),
     hash = createHash("sha256");
   assert.deepEqual(recipe(p), p);
@@ -23,7 +25,9 @@ for (const { code } of catalog) {
   const digest = hash.digest("hex");
   assert(!hashes.has(digest), "Duplicate animation " + code);
   hashes.add(digest);
+  if (to) console.log(digest);
   if (hashes.size % 100 === 0) console.log(hashes.size + " checked");
 }
-assert.equal(hashes.size, 1000);
-console.log("OK: 1000 distinct 32-frame previews, 64x64");
+assert.equal(hashes.size, sample.length);
+if (!to) assert.equal(hashes.size, 2000);
+console.log("OK:", hashes.size, "distinct 32-frame previews, 64x64");

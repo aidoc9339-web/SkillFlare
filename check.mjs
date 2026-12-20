@@ -68,6 +68,14 @@ test("real stdio MCP round trip", async () => {
       JSON.parse(search.content[0].text).project,
       Flare.build("SF0123"),
     );
+    const made = await client.callTool({
+      name: "skillflare_create",
+      arguments: { kind: "ultimate", motion: "meteor" },
+    });
+    assert.deepEqual(
+      JSON.parse(made.content[0].text),
+      Flare.create("ultimate", "meteor"),
+    );
     const result = await client.callTool({
       name: "skillflare_preview",
       arguments: { id: "blade", color: "#ff0055", frame: 3 },
@@ -140,8 +148,8 @@ test("catalog search, legacy settings, and engine descriptors", async () => {
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const { mkdtempSync, rmSync } = await import("node:fs");
-  assert.equal(Flare.search("뇌염").length, 100);
-  assert.equal(new Set(Flare.catalog.map((x) => x.code)).size, 1000);
+  assert.equal(Flare.search("뇌염").length, 200);
+  assert.equal(new Set(Flare.catalog.map((x) => x.code)).size, 2000);
   const temp = mkdtempSync(join(tmpdir(), "skillflare-test-"));
   try {
     const p = Flare.build("SF1000");
@@ -157,4 +165,70 @@ test("catalog search, legacy settings, and engine descriptors", async () => {
   } finally {
     rmSync(temp, { recursive: true });
   }
+});
+test("42 skill patterns, basic and ultimate, render and round trip", () => {
+  const patterns = Flare.groups.flatMap((g) => g[3].map((m) => m[0]));
+  assert.equal(new Set(patterns).size, 42);
+  const surface = createCanvas(96, 96),
+    ctx = surface.getContext("2d");
+  for (const m of patterns)
+    for (const kind of ["normal", "ultimate"]) {
+      const p = Flare.create(kind, m);
+      assert.equal(p.layers.length, kind === "normal" ? 1 : 5);
+      assert.deepEqual(recipe(JSON.parse(JSON.stringify(p))), p);
+      for (const i of [0, Math.floor(p.frames / 2), p.frames - 1]) {
+        ctx.clearRect(0, 0, 96, 96);
+        Flare.draw(ctx, p, i / p.frames, 96);
+        const faded =
+          kind === "ultimate" && !Flare.bodily(m) && i === p.frames - 1;
+        assert.equal(
+          ctx
+            .getImageData(0, 0, 96, 96)
+            .data.some((x, j) => j % 4 === 3 && x > 5),
+          !faded,
+          kind + " " + m + " " + i,
+        );
+      }
+    }
+});
+test("Travel, radial expansion, meteor fall and animated transforms", async () => {
+  async function measure(p, n) {
+    const c = createCanvas(256, 256).getContext("2d");
+    c.drawImage(await loadImage(render(p, n).png), 0, 0);
+    const a = c.getImageData(0, 0, 256, 256).data;
+    let x = 0,
+      y = 0,
+      r = 0,
+      w = 0;
+    for (let i = 0; i < 65536; i++) {
+      const u = i % 256,
+        v = i >> 8,
+        b = a[4 * i + 3];
+      x += u * b;
+      y += v * b;
+      r += Math.hypot(u - 128, v - 128) * b;
+      w += b;
+    }
+    return { x: x / w, y: y / w, r: r / w };
+  }
+  for (const [motion, k, limit] of [
+    ["forward", "x", 100],
+    ["radial", "r", 28],
+    ["meteor", "y", 78],
+  ]) {
+    const a = await measure({ motion }, 0),
+      b = await measure({ motion }, motion === "meteor" ? 14 : 22);
+    assert(b[k] - a[k] > limit, motion + " " + (b[k] - a[k]));
+  }
+  const keys = Flare.track({
+    id: "nova",
+    keys: [
+      { at: 0, x: -55 },
+      { at: 1000, x: 55, alpha: 40 },
+    ],
+  }).keys;
+  assert.equal(Flare.sample(keys, 500).x, 0);
+  assert.equal(Flare.sample(keys, 500).alpha, 70);
+  assert.throws(() => recipe({ keys: [{ at: 0 }, { at: 0 }] }));
+  assert.equal(Flare.build("SF0123").layers[0].motion, "fall");
 });

@@ -1,0 +1,223 @@
+{
+  "frames": 48,
+  "fps": 24,
+  "layers": [
+    {
+      "id": "nova",
+      "fusion": "none",
+      "motion": "still",
+      "color": "#b790ff",
+      "visible": true,
+      "blend": "lighter",
+      "size": 40,
+      "power": 78,
+      "particles": 56,
+      "start": 0,
+      "end": 39,
+      "angle": 0,
+      "tier": 3,
+      "opacity": 100,
+      "x": -76,
+      "y": 30,
+      "heading": 0,
+      "reach": 90,
+      "shots": 8,
+      "spread": 80,
+      "trail": 64,
+      "keys": [
+        {
+          "at": 0,
+          "x": 0,
+          "y": 0,
+          "scale": 22,
+          "turn": 0,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 500,
+          "x": 0,
+          "y": 0,
+          "scale": 100,
+          "turn": 60,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 1000,
+          "x": 0,
+          "y": 0,
+          "scale": 100,
+          "turn": 145,
+          "alpha": 0,
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "fusion": "plasma",
+      "motion": "still",
+      "color": "#ff973a",
+      "visible": true,
+      "blend": "lighter",
+      "size": 22,
+      "power": 78,
+      "particles": 56,
+      "start": 18,
+      "end": 64,
+      "angle": 0,
+      "tier": 0,
+      "opacity": 100,
+      "x": 0,
+      "y": 0,
+      "heading": 0,
+      "reach": 90,
+      "shots": 8,
+      "spread": 80,
+      "trail": 64,
+      "keys": [
+        {
+          "at": 0,
+          "x": -76,
+          "y": 30,
+          "scale": 42,
+          "turn": 0,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 300,
+          "x": -37,
+          "y": -47,
+          "scale": 85,
+          "turn": 60,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 550,
+          "x": 5,
+          "y": -66,
+          "scale": 100,
+          "turn": 120,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 780,
+          "x": 42,
+          "y": -32,
+          "scale": 100,
+          "turn": 180,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 1000,
+          "x": 58,
+          "y": 24,
+          "scale": 100,
+          "turn": 235,
+          "alpha": 100,
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "id": "star",
+      "fusion": "none",
+      "motion": "wave",
+      "color": "#ff7949",
+      "visible": true,
+      "blend": "lighter",
+      "size": 90,
+      "power": 78,
+      "particles": 56,
+      "start": 60,
+      "end": 100,
+      "angle": 0,
+      "tier": 0,
+      "opacity": 100,
+      "x": 58,
+      "y": 24,
+      "heading": 0,
+      "reach": 61,
+      "shots": 8,
+      "spread": 80,
+      "trail": 64,
+      "keys": [
+        {
+          "at": 0,
+          "x": 0,
+          "y": 0,
+          "scale": 100,
+          "turn": 0,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 1000,
+          "x": 0,
+          "y": 0,
+          "scale": 100,
+          "turn": 0,
+          "alpha": 0,
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "id": "slash",
+      "fusion": "none",
+      "motion": "radial",
+      "color": "#ffcd5a",
+      "visible": true,
+      "blend": "lighter",
+      "size": 65,
+      "power": 78,
+      "particles": 56,
+      "start": 60,
+      "end": 100,
+      "angle": 0,
+      "tier": 0,
+      "opacity": 100,
+      "x": 0,
+      "y": 0,
+      "heading": 0,
+      "reach": 54,
+      "shots": 10,
+      "spread": 80,
+      "trail": 64,
+      "keys": [
+        {
+          "at": 0,
+          "x": 0,
+          "y": 0,
+          "scale": 100,
+          "turn": 0,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 640,
+          "x": 0,
+          "y": 0,
+          "scale": 100,
+          "turn": 0,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 1000,
+          "x": 0,
+          "y": 0,
+          "scale": 100,
+          "turn": 0,
+          "alpha": 10,
+          "ease": "linear"
+        }
+      ]
+    }
+  ]
+}

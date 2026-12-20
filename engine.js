@@ -50,6 +50,16 @@
     ["pulse", "맥동", "Pulse"],
     ["spin", "회전", "Spin"],
     ["arc", "포물선", "Arc"],
+    ["forward", "직선 발사", "Forward"],
+    ["fan", "부채꼴 발사", "Fan"],
+    ["radial", "방사형 확산", "Radial"],
+    ["meteor", "메테오", "Meteor strike"],
+    ["rain", "유성우", "Meteor shower"],
+    ["beam", "관통 광선", "Beam"],
+    ["chain", "연쇄 번개", "Chain lightning"],
+    ["implosion", "공간 흡입", "Implosion"],
+    ["wave", "충격파", "Shockwave"],
+    ["spikes", "지면 가시", "Earth spikes"],
   ];
   function num(v, k, d, lo, hi) {
     const n = v[k] ?? d;
@@ -64,7 +74,7 @@
       id: def[0],
       fusion: v.fusion ?? "none",
       motion: v.motion ?? "still",
-      color: v.color ?? def[3],
+      color: v.color ?? motions.find((m) => m[0] === v.motion)?.[3] ?? def[3],
       visible: v.visible ?? true,
       blend: v.blend ?? "lighter",
       size: v.size ?? 90,
@@ -95,6 +105,43 @@
       ["y", 0, -128, 128],
     ])
       p[args[0]] = num(v, ...args);
+    for (const spec of [
+      ["heading", 0, -180, 180],
+      ["reach", 90, 10, 104],
+      ["shots", 8, 2, 16],
+      ["spread", 80, 10, 180],
+      ["trail", 64, 0, 100],
+    ])
+      p[spec[0]] = num(v, ...spec);
+    if (v.phase !== undefined) {
+      if (
+        !["cast", "attack", "echo", "finish", "aura", "state"].includes(v.phase)
+      )
+        throw Error("Invalid phase");
+      p.phase = v.phase;
+    }
+    if (v.keys !== undefined) {
+      if (!Array.isArray(v.keys) || v.keys.length > 48)
+        throw Error("Up to 48 keys");
+      p.keys = v.keys
+        .map((k) => {
+          const ease = k.ease ?? "linear";
+          if (!["linear", "smooth", "hold"].includes(ease))
+            throw Error("Invalid easing");
+          return {
+            at: num(k, "at", -1, 0, 1000),
+            x: num(k, "x", 0, -128, 128),
+            y: num(k, "y", 0, -128, 128),
+            scale: num(k, "scale", 100, 1, 300),
+            turn: num(k, "turn", 0, -1080, 1080),
+            alpha: num(k, "alpha", 100, 0, 100),
+            ease,
+          };
+        })
+        .sort((a, b) => a.at - b.at);
+      if (p.keys.some((k, i) => i && k.at === p.keys[i - 1].at))
+        throw Error("Duplicate key time");
+    }
     if (p.start >= p.end) throw Error("Start must precede end");
     return p;
   }
@@ -123,7 +170,12 @@
           }),
         );
     }
-    return { frames, fps, layers };
+    const result = { frames, fps, layers };
+    if (v.kind !== undefined) {
+      if (!["normal", "ultimate"].includes(v.kind)) throw Error("Invalid kind");
+      result.kind = v.kind;
+    }
+    return result;
   }
   const tau = Math.PI * 2;
   // Quantize to the first included frame; sub-frame clips still get one sample.
@@ -132,15 +184,58 @@
     return [first, Math.max(first, Math.ceil((p.end * count) / 100) - 1)];
   }
   const buffers = new WeakMap();
+  function sample(keys, at) {
+    const result = {
+      at,
+      x: 0,
+      y: 0,
+      turn: 0,
+      scale: 100,
+      alpha: 100,
+      ease: "linear",
+    };
+    if (!keys?.length) return result;
+    const next = keys.findIndex((k) => k.at >= at);
+    if (next <= 0 || keys[next].at === at)
+      return { ...keys[Math.max(0, next < 0 ? keys.length - 1 : next)], at };
+    const a = keys[next - 1],
+      b = keys[next],
+      q = (at - a.at) / (b.at - a.at);
+    const w =
+      a.ease === "hold" ? 0 : a.ease === "smooth" ? q * q * (3 - 2 * q) : q;
+    for (const k of ["x", "y", "scale", "turn", "alpha"])
+      result[k] = a[k] + w * (b[k] - a[k]);
+    result.ease = a.ease;
+    return result;
+  }
+  function place(ctx, p, k, side) {
+    ctx.translate(((p.x + k.x) * side) / 256, ((p.y + k.y) * side) / 256);
+    if (k.turn || k.scale !== 100) {
+      ctx.translate(side / 2, side / 2);
+      ctx.rotate((k.turn * tau) / 360);
+      ctx.scale(k.scale / 100, k.scale / 100);
+      ctx.translate(-side / 2, -side / 2);
+    }
+  }
   function draw(c, project, t, side) {
     for (const p of project.layers) {
       const [first, last] = range(p, project.frames);
       const index = Math.floor(t * project.frames + 1e-8);
       if (!p.visible || !p.opacity || index < first || index > last) continue;
-      const local = (t - p.start / 100) / (p.end / 100 - p.start / 100);
-      if (p.opacity === 100 && p.blend === "lighter") {
+      const local = isShot(p.motion)
+        ? last === first
+          ? 0.5
+          : (index - first) / (last - first)
+        : (t - p.start / 100) / (p.end / 100 - p.start / 100);
+      const key = sample(
+        p.keys,
+        Math.round((1000 * (index - first)) / Math.max(1, last - first)),
+      );
+      const opacity = (p.opacity * key.alpha) / 100;
+      if (!opacity) continue;
+      if (opacity === 100 && p.blend === "lighter") {
         c.save();
-        c.translate((p.x * side) / 256, (p.y * side) / 256);
+        place(c, p, key, side);
         layer(c, p, Math.max(0, local), side);
         c.restore();
         continue;
@@ -157,17 +252,386 @@
       const ctx = b.getContext("2d");
       ctx.clearRect(0, 0, side, side);
       ctx.save();
-      ctx.translate((p.x * side) / 256, (p.y * side) / 256);
+      place(ctx, p, key, side);
       layer(ctx, p, Math.max(0, local), side);
       ctx.restore();
       c.save();
       c.globalCompositeOperation = p.blend;
-      c.globalAlpha = p.opacity / 100;
+      c.globalAlpha = opacity / 100;
       c.drawImage(b, 0, 0);
       c.restore();
     }
   }
+  const shotTypes = new Set(motions.slice(10).map((row) => row[0]));
+  const isShot = (motion) =>
+    shotTypes.has(motion) || !!root.Flare?.extras?.has(motion);
+  const projectiles = new WeakMap();
+  // Work in 256px atlas coordinates. The selected skill is the animated projectile core.
+  function spectacle(c, p, t, sprite) {
+    const col = p.color,
+      S = p.size / 90,
+      R = p.reach,
+      M = p.motion;
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    function line(pts, width, color, alpha = 1, fill = false) {
+      c.globalAlpha = clamp(alpha);
+      c.strokeStyle = c.fillStyle = color;
+      c.lineWidth = width;
+      c.beginPath();
+      for (const [x, y] of pts) c.lineTo(x, y);
+      if (fill) c.fill();
+      else c.stroke();
+    }
+    function halo(x, y, r, power = 1, color = col) {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.18, color);
+      g.addColorStop(1, color + "00");
+      c.globalAlpha = clamp((power * p.power) / 85);
+      c.fillStyle = g;
+      c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    function orb(x, y, r, alpha = 1) {
+      c.globalAlpha = clamp(alpha);
+      c.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+    }
+    function ring(x, y, r, ratio, width, alpha, color = col) {
+      c.beginPath();
+      c.ellipse(x, y, r, r * ratio, 0, 0, tau);
+      c.globalAlpha = clamp(alpha);
+      c.lineWidth = width;
+      c.strokeStyle = color;
+      c.stroke();
+    }
+    function burst(x, y, q, r) {
+      const a = 1 - q * 0.57;
+      ring(x, y, r * Math.sqrt(q), 0.25, 2, a);
+      ring(x, y, r * Math.sqrt(q) * 0.8, 0.24, 1, a, "white");
+      halo(x, y, r * 0.85, 1.7 * a);
+      orb(x, y - 5, r * (0.3 + 0.42 * Math.sin(q * Math.PI)), a);
+      for (let i = 0; i < p.particles; i++) {
+        const vx = Math.sin(i * 42) * (0.45 + 0.55 * Math.cos(i * 74)),
+          vy = 0.45 + 0.8 * Math.abs(Math.sin(i * 53));
+        const px = x + r * vx * q,
+          py = y - r * (vy * q * 2.1 - 1.58 * q * q);
+        line(
+          [
+            [px, py],
+            [px - 7 * vx, py + 6 * (vy - 1.5 * q)],
+          ],
+          1 + (i % 3) * 0.45,
+          i % 4 ? col : "white",
+          a,
+        );
+      }
+    }
+    if (root.Flare.extras?.has(M)) {
+      root.Flare.extraFX({ c, p, t, M, S, R, col, orb, halo, ring, line, tau });
+      return;
+    }
+    if (M === "meteor" || M === "rain") {
+      const count = M === "rain" ? p.shots : 1;
+      for (let i = 0; i < count; i++) {
+        const q = count === 1 ? t : (t - (0.52 * i) / (count - 1)) / 0.48;
+        if (q < 0 || q > 1) continue;
+        const dx = count === 1 ? 0 : (((i * 0.618 + 0.5) % 1) - 0.5) * 159;
+        const ground = count === 1 ? R * 0.72 : 25 + 45 * Math.sin(i * 24);
+        const r = (count === 1 ? 29 : 13) * S;
+        if (q >= 0.64) {
+          burst(dx, ground, (q - 0.64) / 0.36, r * 2.85);
+          continue;
+        }
+        const v = q / 0.64,
+          d = 0.35 * v + 0.65 * v * v;
+        const x = dx + (1 - d) * R * (count === 1 ? 0.52 : 0.32),
+          y = -R + (ground + R) * d;
+        c.save();
+        c.translate(x, y);
+        c.rotate(count === 1 ? 0.294 : 0.23);
+        const len = p.trail * 1.9;
+        if (len) {
+          const grad = c.createLinearGradient(0, 0, 0, -len);
+          grad.addColorStop(0, "#fff7ce");
+          grad.addColorStop(0.22, col);
+          grad.addColorStop(1, col + "00");
+          for (let j = 0; j < 15; j++) {
+            const h = len * (0.55 + 0.43 * Math.sin(j * 12 + t * 32)),
+              w = (j - 7) * r * 0.08;
+            line(
+              [
+                [w - r * 0.16, 1],
+                [w * 1.7, -h * 0.45],
+                [w * 1.5 + Math.sin(j * 9 + t * 46) * r * 0.32, -h],
+                [w + r * 0.19, 0],
+              ],
+              1,
+              grad,
+              0.6,
+              true,
+            );
+          }
+          for (let j = 0; j < p.particles / 2; j++) {
+            const a = (t * 2.7 + j * 0.618) % 1,
+              X = r * Math.sin(j * 42) * (1 + a);
+            line(
+              [
+                [X, -a * len],
+                [X, -a * len - 7],
+              ],
+              1.1,
+              j % 3 ? col : "white",
+              1 - a,
+            );
+          }
+        }
+        halo(0, 0, r * 1.48, 0.76);
+        orb(0, 0, r * 1.2);
+        c.restore();
+      }
+    } else if (M === "beam") {
+      const q = clamp((t - 0.14) * 4),
+        x = -R + 2 * R * q,
+        w = (0.18 + 0.82 * Math.sin(t * Math.PI)) * S;
+      orb(-R, 0, 22 * S);
+      halo(-R, 0, 42);
+      for (const [width, alpha] of [
+        [48, 0.1],
+        [25, 0.25],
+        [13, 0.57],
+        [5, 1],
+      ])
+        line(
+          [
+            [-R, 0],
+            [x, 0],
+          ],
+          width * w,
+          width === 5 ? "white" : col,
+          alpha,
+        );
+      for (let k = 0; k < 3; k++)
+        line(
+          Array.from({ length: 51 }, (_, i) => [
+            -R + ((x + R) * i) / 50,
+            w * 13 * Math.sin(i * 0.33 + k * 2.09 - t * 23),
+          ]),
+          1.4,
+          col,
+          0.9,
+        );
+      for (let i = 0; i < p.particles; i++) {
+        const z = (i * 0.618 + t * 3) % 1,
+          X = -R + (x + R) * z,
+          Y = Math.sin(i * 73) * 22 * w;
+        line(
+          [
+            [X, Y],
+            [Math.min(x, X + 12), Y],
+          ],
+          1,
+          col,
+          0.8,
+        );
+      }
+      halo(x, 0, 42 * S);
+      orb(x, 0, 20 * S);
+    } else if (M === "chain") {
+      const at = (i) => [-R + (2 * R * i) / p.shots, Math.sin(i * 2.17) * 45];
+      const k = t * p.shots * 1.32;
+      orb(...at(0), 19 * S);
+      for (let i = 0; i < Math.min(p.shots, k); i++) {
+        const [x, y] = at(i),
+          [X, Y] = at(i + 1),
+          q = clamp(k - i),
+          a = clamp(1.3 - (k - i) / 5);
+        const pts = Array.from({ length: 17 }, (_, j) => {
+          const f = (j / 16) * q,
+            noise =
+              Math.sin(j * 113 + i * 30 + Math.floor(t * 32) * 16) *
+              10 *
+              Math.sin(Math.PI * f);
+          return [x + (X - x) * f + noise, y + (Y - y) * f + noise * 0.67];
+        });
+        line(pts, 7 * S, col, a * 0.36);
+        line(pts, 2 * S, "white", a);
+        halo(...pts[16], 22 * S, a);
+        orb(...pts[16], (9 + 10 * a) * S, Math.max(0.42, a));
+      }
+    } else if (M === "implosion") {
+      for (let i = 0; i < p.shots; i++) {
+        c.save();
+        c.rotate(tau * (i / p.shots + t * 1.3));
+        const r = R * (1 - t);
+        const pts = Array.from({ length: 21 }, (_, j) => [
+          (r + j) * Math.cos(-j * 0.07),
+          (r + j) * Math.sin(-j * 0.07),
+        ]);
+        line(pts, 2, col, 0.65);
+        orb(r, 0, 13 * S, 0.9);
+        c.restore();
+      }
+      orb(0, 0, (12 + 37 * t * t) * S);
+      halo(0, 0, 45 * t + 3, 0.82);
+    } else if (M === "wave") {
+      const r = R * (1 - (1 - t) ** 2);
+      orb(0, 0, (17 + 18 * (1 - t)) * S, 1 - 0.65 * t);
+      for (let i = 0; i < 5; i++)
+        ring(
+          0,
+          0,
+          Math.max(0.1, r - i * 3),
+          1,
+          i === 1 ? 3 : 1,
+          1 - i * 0.16,
+          i === 1 ? "white" : col,
+        );
+      for (let i = 0; i < p.particles; i++) {
+        const h = i * 2.399,
+          d = r * (1 + 0.1 * Math.sin(i * 67 + t * 8)),
+          l = 4 + 12 * Math.sin(i * 21) ** 2;
+        line(
+          [
+            [d * Math.cos(h), d * Math.sin(h)],
+            [(d - l) * Math.cos(h), (d - l) * Math.sin(h)],
+          ],
+          1.5,
+          col,
+          0.92,
+        );
+      }
+      for (let i = 0; i < p.shots; i++) {
+        const h = (tau * i) / p.shots + t * 0.51;
+        halo(r * Math.cos(h), r * Math.sin(h), 12 * S);
+      }
+    } else {
+      for (let i = 0; i < p.shots; i++) {
+        const q = (t - (0.65 * i) / (p.shots - 1)) / 0.35;
+        if (q < 0 || q > 1) continue;
+        const x = -R + (2 * R * i) / (p.shots - 1),
+          y = 42 + Math.sin(i * 54) * 6,
+          w = Math.min(22, (1.4 * R) / p.shots);
+        const h =
+          (0.13 + 0.87 * Math.sin(Math.PI * q) ** 0.65) *
+          (86 + 27 * Math.cos(i * 40)) *
+          S;
+        line(
+          [
+            [x - w, y],
+            [x - 7, y - h * 0.5],
+            [x + h * 0.21, y - h],
+            [x + w, y],
+          ],
+          1,
+          col,
+          0.73,
+          true,
+        );
+        line(
+          [
+            [x, y],
+            [x + h * 0.21, y - h],
+            [x + w * 0.65, y - h * 0.4],
+          ],
+          1,
+          "#ffffff",
+          0.71,
+          true,
+        );
+        orb(x, y, 18 * S);
+        halo(x, y, 22);
+      }
+    }
+  }
+  function volley(c, p, t, side) {
+    const single = p.motion === "forward",
+      fan = p.motion === "fan";
+    const count = single ? 1 : p.shots,
+      heading = (p.heading * tau) / 360;
+    const progress = Math.min(1, Math.max(0, (t - 0.08) / 0.83));
+    const step = progress * (1.2 - 0.2 * progress);
+    const origin = single ? -p.reach : fan ? -p.reach * 0.65 : 0;
+    const length = step * p.reach * (single ? 2 : fan ? 1.65 : 1);
+    const radius =
+      (((single ? 28 : fan ? 16 : 17) * p.size) / 90) *
+      (0.65 + 0.35 * Math.min(1, t / 0.1));
+    const res = Math.max(48, Math.ceil((side * radius) / 128));
+    let sprite = projectiles.get(c);
+    if (!sprite || sprite.width !== res) {
+      sprite =
+        typeof document === "undefined"
+          ? new c.canvas.constructor(res, res)
+          : document.createElement("canvas");
+      sprite.width = sprite.height = res;
+      projectiles.set(c, sprite);
+    }
+    const g = sprite.getContext("2d");
+    g.clearRect(0, 0, res, res);
+    layer(g, { ...p, motion: "still", size: 94 }, t, res);
+    c.save();
+    c.translate(side / 2, side / 2);
+    c.scale(side / 256, side / 256);
+    c.rotate(heading);
+    c.translate(origin, 0);
+    c.globalCompositeOperation = "lighter";
+    function ring(x, r, alpha) {
+      c.globalAlpha = alpha;
+      c.strokeStyle = p.color;
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.arc(x, 0, r, 0, tau);
+      c.stroke();
+    }
+    if (!single && !fan && p.motion !== "radial") {
+      spectacle(c, p, t, sprite);
+      c.restore();
+      return;
+    }
+    if (t < 0.48) ring(0, 4 + 52 * t, 1 - t / 0.48);
+    for (let i = 0; i < count; i++) {
+      const angle = single
+        ? 0
+        : fan
+          ? ((i / (count - 1) - 0.5) * p.spread * tau) / 360
+          : (i * tau) / count;
+      c.save();
+      c.rotate(angle);
+      c.translate(length, 0);
+      const tail =
+        Math.min(length, p.trail * (single ? 1.25 : 0.78)) *
+        (1 - 0.65 * Math.max(0, (t - 0.91) / 0.09));
+      if (tail > 0) {
+        const grad = c.createLinearGradient(-tail, 0, 0, 0);
+        grad.addColorStop(0, p.color + "00");
+        grad.addColorStop(0.7, p.color + "ac");
+        grad.addColorStop(1, "white");
+        c.fillStyle = grad;
+        for (const width of [0.48, 0.18, 0.05]) {
+          c.globalAlpha = width > 0.3 ? 0.42 : 0.86;
+          const w = radius * width;
+          c.beginPath();
+          c.moveTo(-tail, 0);
+          c.quadraticCurveTo(-tail * 0.25, -w * 0.4, 0, -w);
+          c.lineTo(0, w);
+          c.quadraticCurveTo(-tail * 0.25, w * 0.4, -tail, 0);
+          c.fill();
+        }
+        for (let k = 0; k < Math.ceil(p.particles / 6); k++) {
+          const v = (k * 0.618 + t * 1.7) % 1,
+            y = Math.sin(k * 52 + i * 17) * radius * (0.2 + v * 0.6);
+          c.globalAlpha = 1 - v;
+          c.fillStyle = k % 3 ? p.color : "#ffffff";
+          c.fillRect(-tail * v, y, radius * 0.15, 0.9);
+        }
+      }
+      if (t > 0.86) ring(0, radius * (0.2 + (t - 0.86) * 6), 0.92);
+      c.globalAlpha = single ? 1 : Math.min(1, 1 / count + step * 2.4);
+      c.drawImage(sprite, -radius, -radius, 2 * radius, 2 * radius);
+      c.restore();
+    }
+    c.restore();
+  }
   function layer(c, p, t, side) {
+    if (isShot(p.motion)) return volley(c, p, t, side);
     const a = t * tau,
       u = 0.5 - 0.5 * Math.cos(a),
       f = p.power / 100,
@@ -780,5 +1244,7 @@
     elements,
     fusions,
     motions,
+    isShot,
+    sample,
   };
 })(globalThis);

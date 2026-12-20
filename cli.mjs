@@ -3,7 +3,15 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { render, all, recipe } from "./render.mjs";
 const [cmd, arg, dir, index, patch] = process.argv.slice(2);
-if (cmd === "search")
+if (cmd === "create") {
+  if (!index || !["normal", "ultimate"].includes(arg))
+    throw Error(
+      "node cli.mjs create normal|ultimate motion output.json [base]",
+    );
+  writeFileSync(index, JSON.stringify(Flare.create(arg, dir, patch), null, 2), {
+    flag: "wx",
+  });
+} else if (cmd === "search")
   console.table(Flare.search(process.argv.slice(3).join(" ")));
 else if (cmd === "list") {
   for (const rows of [all, Flare.fusions, Flare.motions]) console.table(rows);
@@ -52,7 +60,7 @@ else if (cmd === "list") {
   console.log(resolve(dir));
 } else {
   console.log(
-    "node cli.mjs search query | list | config | enhance input.json new.json index patchJSON | node cli.mjs render <preset or file.json> <new folder>",
+    "node cli.mjs create normal|ultimate motion output.json [base] | search query | list | config | enhance input.json new.json index patchJSON | node cli.mjs render <preset or file.json> <new folder>",
   );
   process.exitCode = cmd === "--help" ? 0 : 1;
 }

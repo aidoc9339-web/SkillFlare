@@ -1,16 +1,39 @@
-# SkillFlare · 1.0.0
+# SkillFlare · 1.1.0
 
-**Offline 2D spell effects editor · 1,000 procedural presets · Unity / Godot / Unreal Engine**
+**Offline 2D spell effects editor · 2,000 procedural presets · Unity / Godot / Unreal Engine**
 
 [Download ZIP](https://github.com/aidoc9339-web/SkillFlare/releases/latest) · [엔진별 가져오기 / Engine imports](engines/README.md) · [English](#english) · [MIT](LICENSE)
 
-![Ten animated effects from the library](docs/fusion.gif)
+![Projectile, meteor and area effects](docs/motion.gif)
 
-압축을 풀고 **index.html**을 열면 바로 편집할 수 있습니다. **프리셋 1,000**에서 이름, 속성 또는 코드를 검색하세요. 예를 들어 **뇌염**을 검색하고 **월광 참격**과 **공전**을 고르세요. 프리셋을 선택하면 기존 작업은 한 번만 복원할 수 있으므로 중요한 설정은 먼저 JSON으로 저장하세요.
+## 일반기와 궁극기 만들기
+
+1. ZIP을 풀고 **index.html**을 여세요. **투사체 / 광역 · 마법 / 근접 · 이동 / 자기 강화 / 상태이상**에서 분류를 고르세요.
+2. 두 번째 메뉴에서 동작을 고르고 **일반기** 또는 **궁극기**를 누르세요. 일반기는 1개 레이어로 즉시 발동합니다. 궁극기는 5개 레이어로 시전, 본 공격과 추가타 또는 신체 효과와 오라, 마무리를 구성합니다. 기존 작업은 전환 전 저장해 두세요.
+3. **광역 · 마법 → 메테오 → 궁극기**로 시작해 보세요. 오른쪽에서 각 레이어의 발사 방향과 사거리를 바꿀 수 있습니다. 타임라인의 길이로 이동 속도를 조절하세요. 가운데 빠른 예제 버튼은 새 데모를 엽니다.
+4. **연계 예제 → 경로 편집 → 경로 그리기**를 누르고 화면에 경로를 그리세요. 새 경로는 선택한 레이어의 키를 대체합니다. 한 지점만 바꾸려면 그리기 모드를 끄고 프레임을 선택한 뒤 화면을 클릭하세요. 크기, 회전, 불투명도, 보간 방식도 조절할 수 있습니다. 레이어에 설정된 기존 이동 위에 더해지므로 경로만 따르게 하려면 이동을 고정으로 설정하세요.
+
+| 분류 | 동작 |
+|---|---|
+| 투사체 13 | 직선, 부채꼴, 방사형, 평행 다발, 연사, 부메랑, 이중 나선, 유도탄, 도탄, 회전 탄막, 십자 포화, 분열탄, 곡사포 |
+| 광역 · 마법 7 | 메테오, 유성우, 관통 광선, 연쇄 번개, 공간 흡입, 충격파, 지면 가시 |
+| 근접 · 이동 6 | 고정, 횡단, 돌진, 회전, 공전, 나선 |
+| 자기 강화 6 | 자가 회복, 파워업, 버서커, 보호막, 가속, 마나 회복 |
+| 상태이상 10 | 중독, 석화, 둔화, 빙결, 기절, 화상, 출혈, 감전, 침묵, 저주 |
+
+![Body effects](docs/status.gif)
+
+연습 모형은 미리보기에만 표시됩니다. PNG를 추가하면 원본과 이펙트가 함께 출력됩니다. 석화와 빙결은 PNG의 불투명한 영역을 아래부터 물들입니다. 텍스처 합성은 편집기 전용입니다. 체력, 이동 속도, 실제 추적과 충돌 처리는 게임 코드에서 연결하세요.
+
+[연계 예제 JSON](combo.json) · [기본 속성 효과](docs/fusion.gif) · [키프레임 편집 화면](docs/paths.png)
+
+## 도감
+
+압축을 풀고 **index.html**을 열면 바로 편집할 수 있습니다. **프리셋 2,000**에서 이름, 속성 또는 코드를 검색하세요. 예를 들어 **뇌염**을 검색하고 **월광 참격**과 **공전**을 고르세요. 프리셋을 선택하면 기존 작업은 한 번만 복원할 수 있으므로 중요한 설정은 먼저 JSON으로 저장하세요.
 
 ![Skill library](docs/library.png)
 
-10개 기본 효과에 10개 속성 조합과 10개 이동 방식을 적용해 **1,000개 조합 프리셋**을 만듭니다. 각 조합은 주 효과와 시간차를 둔 추가 효과로 구성됩니다. 색상과 강화 등급은 개수에 포함하지 않습니다.
+10개 기본 효과에 10개 속성 조합과 20개 이동 방식을 적용해 **2,000개 조합 프리셋**을 만듭니다. 기존 SF0001–SF1000은 유지했습니다. SF1001–SF2000은 발사형 및 광역 동작입니다. 별도의 제작 메뉴는 42개 동작을 지원합니다. 색상과 강화 등급은 개수에 포함하지 않습니다.
 
 [6단계 강화 비교](docs/ranks.gif) · [기본 효과 10종](docs/effects.gif) · [신화 등급 예제](mythic.json) · [v0.1 호환 예제](example.json)
 
@@ -46,6 +69,8 @@ Node.js 22 이상을 사용하세요. ZIP으로 받았다면 프로젝트 폴더
 npm ci --ignore-scripts
 npm test
 node cli.mjs list
+node cli.mjs create ultimate meteor impact.json fire
+node cli.mjs render impact.json MeteorDemo
 node cli.mjs search plasma
 node cli.mjs render SF0123 Aurora
 node cli.mjs config
@@ -63,11 +88,13 @@ node cli.mjs render heal out-heal
 {"command":"node","args":["C:/Projects/SkillFlare/mcp.mjs"]}
 ```
 
-node cli.mjs config 명령으로 현재 설치 위치에 맞는 JSON과 TOML 설정 예시를 출력하세요. 서버는 파일을 쓰지 않는 네 가지 도구를 제공합니다. skillflare_search로 코드를 검색하고, skillflare_options로 선택지를 확인하고, skillflare_enhance로 한 레이어를 변경하고, skillflare_preview로 미리 볼 수 있습니다. 예를 들어 `{"id":"nova","frame":10}`은 0부터 세는 11번째 프레임 PNG와 설정을 반환합니다. 전체 시트 저장은 CLI를 사용하세요. 서버 자동 등록이나 계정 연결은 수행하지 않습니다.
+node cli.mjs config 명령으로 현재 설치 위치에 맞는 JSON과 TOML 설정 예시를 출력하세요. 서버는 파일을 쓰지 않는 다섯 가지 도구를 제공합니다. skillflare_create로 일반기와 궁극기를 만들고, skillflare_search로 코드를 검색하고, skillflare_options로 선택지를 확인하고, skillflare_enhance로 한 레이어를 변경하고, skillflare_preview로 미리 볼 수 있습니다. 예를 들어 `{"id":"nova","frame":10}`은 0부터 세는 11번째 프레임 PNG와 설정을 반환합니다. 전체 시트 저장은 CLI를 사용하세요. 서버 자동 등록이나 계정 연결은 수행하지 않습니다.
 
 ## English
 
-Extract the ZIP and open **index.html** locally and click **EN**. Open **1,000 presets** to filter by shape, elemental fusion and motion. The library combines 10 shapes × 10 fusions × 10 paths, without counting palette or rank changes. Hover a card to animate it. Load **example.json** for a cross cut followed by lightning. Load mythic.json for the layered demo. Select a track and choose one of six ranks. Drag clips or their edges to move or trim them. First and Last use one-based inclusive frame numbers. Stack up to eight layers, rendered from the top row down. A still PNG can sit beneath the effects in Studio. Save the recipe separately and reattach the still after reloading. Export a transparent frame or a six-column sheet. The grid is preview-only.
+Choose a family and pattern above the stage, then **Basic** for one layer or **Ultimate** for five. The builder includes 42 patterns across projectiles, area magic, melee, self buffs and ailments. The preview dummy never appears in exports. Attach a transparent PNG for body tinting. Try **Combo demo → Path & keys → Draw path**. Drawing replaces keys for that layer. Click a frame and change scale, rotation or alpha for precise control. Use still motion to follow the path alone.
+
+Extract the ZIP and open **index.html** locally and click **EN**. Open **2,000 presets** to filter by shape, elemental fusion and motion. The library combines 10 shapes × 10 fusions × 20 paths, without counting palette or rank changes. Hover a card to animate it. Load **example.json** for a cross cut followed by lightning. Load mythic.json for the layered demo. Select a track and choose one of six ranks. Drag clips or their edges to move or trim them. First and Last use one-based inclusive frame numbers. Stack up to eight layers, rendered from the top row down. A still PNG can sit beneath the effects in Studio. Save the recipe separately and reattach the still after reloading. Export a transparent frame or a six-column sheet. The grid is preview-only.
 
 Open this repository as the workspace in Codex, Claude Code or Antigravity. Install CLI dependencies with Node 22+ using the commands above. Ask the agent to use SkillFlare to edit a copy of example.json and render into a fresh directory. Each CLI export includes a PNG, a recipe and a JSON atlas with top-left pixel coordinates and millisecond durations. The optional stdio server runs with node and the absolute path to mcp.mjs. It returns a single PNG preview and recipe via skillflare_preview.
 
@@ -75,6 +102,9 @@ The project contains frames, fps and an array named layers. All other fields bel
 
 | Field | Values |
 |---|---|
+| kind, phase | project normal or ultimate, optional layer stage cast / attack / echo / finish / aura / state |
+| heading, reach, shots, spread, trail | −180…180°, 10…104 px, 2…16, 10…180°, 0…100 |
+| keys | up to 48 points at 0…1000 of the clip, x/y offsets, scale 1…300%, turn ±1080°, alpha 0…100%, ease linear / smooth / hold |
 | id | nova, slash, fire, bolt, heal, void, shield, comet, blade, star |
 | color | #RRGGBB |
 | start, end | 0–99%, 1–100%, end exclusive and greater than start |
@@ -86,7 +116,7 @@ The project contains frames, fps and an array named layers. All other fields bel
 | size, angle | 20–120%, −180 to 180 degrees |
 | frames, fps | 8–48 frames, 6–48 frames per second |
 
-Numeric fields except size are integers. Previews use the browser canvas, while the CLI uses a native canvas backend. Antialiasing may differ. See [engine imports](engines/README.md) for Unity, Godot and Unreal Engine. The optional CLI command `node audit.mjs` checks all 32,000 preview frames at 64 px and rejects duplicate sequences. This version creates visual assets only. Timing, damage and collision logic belong in your game.
+Numeric fields except size are integers. Previews use the browser canvas, while the CLI uses a native canvas backend. Antialiasing may differ. See [engine imports](engines/README.md) for Unity, Godot and Unreal Engine. The optional CLI command `node audit.mjs` checks all 64,000 preview frames at 64 px and rejects duplicate sequences. This version creates visual assets only. Timing, damage and collision logic belong in your game.
 
 ## License
 

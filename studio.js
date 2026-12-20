@@ -6,6 +6,7 @@ const demo = [
   { id: "blade", color: "#ce80ff", size: 74, start: 18, end: 82, opacity: 76 },
   { id: "bolt", color: "#ffd078", start: 40, end: 68, opacity: 80, size: 78 },
 ];
+let quickSession = null;
 let p = recipe({ layers: demo }),
   active = 0,
   n = 0,
@@ -32,7 +33,129 @@ function canvas(size) {
   e.width = e.height = size;
   return e;
 }
-function render(c, i, s) {
+function trainingTarget(c, s) {
+  c.save();
+  c.scale(s / 256, s / 256);
+  c.translate(128, 128);
+  function plate(pts, color) {
+    c.beginPath();
+    for (const [x, y] of pts) c.lineTo(x, y);
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+    c.strokeStyle = "#9cb1d7";
+    c.lineWidth = 1;
+    c.stroke();
+  }
+  const a = "#2c3952",
+    b = "#536888";
+  for (const d of [1, -1]) {
+    c.save();
+    c.scale(d, 1);
+    plate(
+      [
+        [5, 9],
+        [21, 9],
+        [24, 36],
+        [17, 43],
+        [8, 38],
+      ],
+      a,
+    );
+    plate(
+      [
+        [14, 41],
+        [25, 38],
+        [28, 64],
+        [37, 68],
+        [37, 73],
+        [12, 73],
+      ],
+      b,
+    );
+    plate(
+      [
+        [19, -29],
+        [30, -31],
+        [39, -8],
+        [31, -4],
+        [19, -16],
+      ],
+      a,
+    );
+    plate(
+      [
+        [31, -4],
+        [40, -9],
+        [45, 11],
+        [39, 19],
+        [32, 13],
+      ],
+      b,
+    );
+    c.restore();
+  }
+  plate(
+    [
+      [-20, -30],
+      [0, -36],
+      [20, -30],
+      [16, 10],
+      [0, 18],
+      [-16, 10],
+    ],
+    a,
+  );
+  plate(
+    [
+      [-25, -28],
+      [0, -32],
+      [25, -28],
+      [17, -10],
+      [0, 1],
+      [-17, -10],
+    ],
+    b,
+  );
+  plate(
+    [
+      [0, -25],
+      [8, -17],
+      [0, -8],
+      [-8, -17],
+    ],
+    "#a8d5ea",
+  );
+  plate(
+    [
+      [-16, -54],
+      [-9, -63],
+      [9, -63],
+      [16, -54],
+      [13, -37],
+      [0, -30],
+      [-13, -37],
+    ],
+    a,
+  );
+  plate(
+    [
+      [-12, -50],
+      [12, -50],
+      [7, -45],
+      [-7, -45],
+    ],
+    "#abcdf7",
+  );
+  c.restore();
+}
+function render(c, i, s, previewOnly = false) {
+  const mannequin =
+    previewOnly &&
+    !img &&
+    p.layers.some((l) => Flare.bodily(l.motion) && l.visible);
+  if (previewOnly) $("target").hidden = !mannequin || !!img;
+  if (mannequin) trainingTarget(c, s);
   if (img) {
     const z = s / Math.max(img.width, img.height);
     c.drawImage(
@@ -43,12 +166,53 @@ function render(c, i, s) {
       img.height * z,
     );
   }
+  if (img || mannequin)
+    for (const l of p.layers) {
+      const [a, b] = Flare.range(l, p.frames);
+      if (
+        !l.visible ||
+        i < a ||
+        i > b ||
+        !["stone", "freeze", "poison", "rage"].includes(l.motion)
+      )
+        continue;
+      const t = (i - a) / Math.max(1, b - a),
+        q = ["poison", "rage"].includes(l.motion) ? 1 : Math.min(1, t * 1.85);
+      c.save();
+      c.globalCompositeOperation = "source-atop";
+      c.globalAlpha =
+        (l.opacity / 100) *
+        (["poison", "rage"].includes(l.motion)
+          ? 0.15 + 0.12 * Math.sin(t * 12)
+          : 0.77);
+      c.fillStyle = l.color;
+      c.fillRect(0, s * (1 - q), s, s * q);
+      if (l.motion === "stone" || l.motion === "freeze") {
+        c.beginPath();
+        c.rect(0, s * (1 - q), s, s * q);
+        c.clip();
+        c.scale(s / 256, s / 256);
+        for (let j = 0; j < 128; j++) {
+          const x = (j * 67) % 256,
+            y = (j * 93) % 256;
+          c.globalAlpha = (0.36 * l.opacity) / 100;
+          c.strokeStyle = j % 2 ? "#394358" : "#efffff";
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x - 8, y + 14);
+          c.lineTo(x + 4, y + 24);
+          c.stroke();
+        }
+      }
+      c.restore();
+    }
   draw(c, p, i / p.frames, s);
 }
 function preview() {
   const c = $("view").getContext("2d");
   c.clearRect(0, 0, 768, 768);
-  render(c, n, 768);
+  render(c, n, 768, true);
+  globalThis.drawKeys?.(c);
   $("count").textContent = n + 1 + " / " + p.frames;
   $("time").textContent = (n / p.fps).toFixed(2) + " s";
   $("seek").value = n;
@@ -131,7 +295,22 @@ function timeline() {
       setup();
     };
     name.textContent =
-      i + 1 + "  " + all.find((v) => v[0] === l.id)[en ? 2 : 1];
+      i +
+      1 +
+      "  " +
+      (l.phase
+        ? {
+            cast: ["시전", "Cast"],
+            attack: ["공격", "Attack"],
+            echo: ["추가타", "Echo"],
+            finish: ["마무리", "Finish"],
+            state: ["상태", "State"],
+            aura: ["오라", "Aura"],
+          }[l.phase][en ? 1 : 0] + " · "
+        : "") +
+      (Flare.isShot(l.motion)
+        ? Flare.motions.find((m) => m[0] === l.motion)
+        : all.find((v) => v[0] === l.id))[en ? 2 : 1];
     name.onclick = () => {
       active = i;
       const [a, b] = Flare.range(l, p.frames);
@@ -248,10 +427,108 @@ function fusionUI(l) {
   $("motion").value = l.motion;
   $("motion").onchange = (e) => {
     l.motion = e.target.value;
-    update();
+    const tone = Flare.motions.find((m) => m[0] === l.motion)[3];
+    if (tone) l.color = tone;
+    setup();
   };
 }
+const showcase = [
+  ["fire", "#ff7535", "plasma"],
+  ["slash", "#73f6ff", "storm"],
+  ["nova", "#64baff", "obsidian"],
+  ["fire", "#ff742e", "plasma"],
+  ["fire", "#ff9435", "eclipse"],
+  ["star", "#6fcbff", "rift"],
+  ["bolt", "#b298ff", "storm"],
+  ["void", "#b061ff", "rift"],
+  ["shield", "#42ffc8", "lotus"],
+  ["nova", "#65c6ff", "obsidian"],
+];
+function quickUI() {
+  $("quick").replaceChildren();
+  Flare.motions.slice(10, 20).forEach(([motion, ko, eng], i) => {
+    const b = document.createElement("button");
+    b.textContent = say(ko, eng);
+    b.dataset.mode = motion;
+    b.classList.toggle("chosen", current().motion === motion);
+    b.title = say(
+      "열어서 재생 · 이전 작업으로 복원",
+      "Play demo · restore with Previous project",
+    );
+    b.onclick = () => {
+      if (quickSession !== JSON.stringify(p) || img) {
+        prior = { p, active, n, img };
+        $("restore").hidden = false;
+      }
+
+      const [id, color, fusion] = showcase[i];
+      p = recipe({
+        frames: 40,
+        fps: 25,
+        layers: [
+          {
+            id,
+            color,
+            fusion,
+            motion,
+            shots: [8, 5, 10, 8, 6, 8, 5, 12, 12, 8][i],
+            trail: 88,
+            size: 90,
+          },
+        ],
+      });
+      quickSession = JSON.stringify(p);
+      active = n = 0;
+      img = null;
+      setup();
+      play(true);
+    };
+    $("quick").append(b);
+  });
+}
+function populatePatterns() {
+  const group = Flare.groups.find((g) => g[0] === $("family").value);
+  $("pattern").replaceChildren(
+    ...group[3].map((m) => new Option(m[en ? 2 : 1], m[0])),
+  );
+}
+function maker() {
+  const g = $("family").value || "projectile",
+    m = $("pattern").value;
+  $("family").replaceChildren(
+    ...Flare.groups.map((x) => new Option(x[en ? 2 : 1], x[0])),
+  );
+  $("family").value = g;
+  populatePatterns();
+  if (m) $("pattern").value = m;
+  $("family").onchange = populatePatterns;
+  for (const kind of ["normal", "ultimate"]) {
+    $(kind).classList.toggle("on", p.kind === kind);
+    $(kind).onclick = () => {
+      if (quickSession !== JSON.stringify(p)) {
+        prior = { p, active, n, img };
+        $("restore").hidden = false;
+      }
+      const motion = $("pattern").value;
+      const base =
+        p.layers.find((l) => l.phase === "attack" || l.phase === "state") ||
+        current();
+      p = Flare.create(kind, motion, base.id, base.fusion);
+      quickSession = JSON.stringify(p);
+      active = kind === "ultimate" ? 1 : 0;
+      n = 0;
+      setup();
+      play(true);
+    };
+  }
+  $("kind").textContent = p.kind
+    ? p.layers.length + say(" 레이어", " layers")
+    : "";
+}
 function setup() {
+  maker();
+  globalThis.syncKeys?.();
+  quickUI();
   fusionUI(current());
   const l = current();
   timeline();
@@ -281,8 +558,14 @@ function setup() {
   };
 
   const a = all.find((v) => v[0] === l.id);
-  $("title").textContent = a[en ? 2 : 1];
-  $("sub").textContent = a[en ? 1 : 2];
+  $("title").textContent = Flare.isShot(l.motion)
+    ? Flare.motions.find((x) => x[0] === l.motion)[en ? 2 : 1]
+    : a[en ? 2 : 1];
+  $("sub").textContent = Flare.isShot(l.motion)
+    ? Flare.bodily(l.motion)
+      ? say("신체 효과", "Body FX")
+      : a[en ? 2 : 1]
+    : a[en ? 1 : 2];
   $("presets").replaceChildren();
   for (const v of all) {
     const button = document.createElement("button"),
@@ -294,6 +577,7 @@ function setup() {
     button.classList.toggle("chosen", v[0] === l.id);
     button.onclick = () => {
       l.id = v[0];
+      if (Flare.bodily(l.motion)) l.motion = "still";
       l.color = v[3];
       l.visible = true;
       n = Math.min(p.frames - 1, Math.ceil((l.start * p.frames) / 100));
@@ -304,6 +588,43 @@ function setup() {
   $("controls").replaceChildren();
   $("global").replaceChildren();
   for (const [k, ko, eng, min, max] of [
+    ...(Flare.isShot(l.motion)
+      ? [
+          [
+            "heading",
+            Flare.bodily(l.motion) ? "오라 방향 (°)" : "발사 방향 (°)",
+            "Heading (°)",
+            -180,
+            180,
+          ],
+          ...(Flare.bodily(l.motion)
+            ? []
+            : [["reach", "사거리", "Reach", 10, 104]]),
+          ...([
+            "parallel",
+            "salvo",
+            "seek",
+            "vortex",
+            "split",
+            "fan",
+            "radial",
+            "rain",
+            "chain",
+            "implosion",
+            "wave",
+            "spikes",
+          ].includes(l.motion)
+            ? [["shots", "개수", "Count", 2, 16]]
+            : []),
+          ...(["fan", "split"].includes(l.motion)
+            ? [["spread", "퍼짐 각도 (°)", "Spread (°)", 10, 180]]
+            : []),
+          ...(Flare.family(l.motion) === "projectile" ||
+          ["meteor", "rain"].includes(l.motion)
+            ? [["trail", "꼬리 길이", "Trail", 0, 100]]
+            : []),
+        ]
+      : []),
     ["opacity", "불투명도", "Opacity", 0, 100],
     ["power", "발광", "Glow", 0, 100],
     ["particles", "입자 수", "Particles", 0, 120],
@@ -379,6 +700,7 @@ $("reset").onclick = () => {
   setup();
 };
 function play(on) {
+  if (on) globalThis.finishKeys?.();
   playing = on;
   last = performance.now();
   $("play").textContent = on ? "Ⅱ" : "▶";
@@ -428,6 +750,7 @@ for (const key of ["load", "base"])
         const v = JSON.parse(await file.text());
         if (!v?.id && !v?.layers) throw Error("Missing id");
         p = recipe(v);
+        quickSession = null;
         active = 0;
         img = null;
         n = 0;
@@ -471,12 +794,12 @@ function refreshLibrary() {
   // Interleave families in the gallery instead of showing near neighbors first.
   list.sort(
     (a, b) =>
-      ((Number(a.code.slice(2)) * 137) % 1000) -
-      ((Number(b.code.slice(2)) * 137) % 1000),
+      ((Number(a.code.slice(2)) * 137) % 2000) -
+      ((Number(b.code.slice(2)) * 137) % 2000),
   );
   const total = Math.max(1, Math.ceil(list.length / 12));
   page = Math.min(page, total - 1);
-  $("results").textContent = list.length + " / 1,000";
+  $("results").textContent = list.length + " / 2,000";
   $("page").textContent = page + 1 + " / " + total;
   $("back").disabled = page === 0;
   $("more").disabled = page === total - 1;
@@ -510,6 +833,7 @@ function refreshLibrary() {
     b.onclick = () => {
       prior = { p, active, n, img };
       $("restore").hidden = false;
+      quickSession = null;
       p = project;
       active = n = 0;
       img = null;
@@ -528,6 +852,7 @@ $("restore").onclick = () => {
   if (!prior) return;
   ({ p, n, active, img } = prior);
   prior = null;
+  quickSession = false;
   $("restore").hidden = true;
   setup();
 };
@@ -535,7 +860,7 @@ $("library").onclick = () => {
   for (const [k, arr, ko, eng] of [
     ["shape", all, "기본 효과", "Shape"],
     ["element", Flare.fusions, "속성 합성", "Fusion"],
-    ["path", Flare.motions, "이동 방식", "Motion"],
+    ["path", Flare.motions.slice(0, 20), "이동 방식", "Motion"],
   ]) {
     const selected = $(k).value;
     $(k).replaceChildren(

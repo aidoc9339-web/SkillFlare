@@ -1,24 +1,29 @@
-// 10 shapes × 10 physical element pairs × 10 motion paths.
+// 10 shapes × 10 physical element pairs × 20 motion paths.
 // Each entry is generated on demand, keeping the offline package small.
 (function (F) {
   const catalog = [];
-  for (const form of F.all)
-    for (const fx of F.fusions)
-      for (const motion of F.motions) {
-        const code = "SF" + String(catalog.length + 1).padStart(4, "0");
-        const labels = [1, 2].map((i) =>
-          [fx[i], form[i], motion[i]].join(" · "),
-        );
-        const item = {
-          code,
-          id: form[0],
-          fusion: fx[0],
-          motion: motion[0],
-          ko: labels[0],
-          en: labels[1],
-        };
-        catalog.push(item);
-      }
+  for (const group of [
+    F.motions.slice(0, 10),
+    F.motions.slice(10, 13),
+    F.motions.slice(13, 20),
+  ])
+    for (const form of F.all)
+      for (const fx of F.fusions)
+        for (const motion of group) {
+          const code = "SF" + String(catalog.length + 1).padStart(4, "0");
+          const labels = [1, 2].map((i) =>
+            [fx[i], form[i], motion[i]].join(" · "),
+          );
+          const item = {
+            code,
+            id: form[0],
+            fusion: fx[0],
+            motion: motion[0],
+            ko: labels[0],
+            en: labels[1],
+          };
+          catalog.push(item);
+        }
   function build(code) {
     const entry = catalog.find((e) => e.code === code);
     if (!entry) throw Error("Unknown catalog code");
@@ -27,6 +32,23 @@
     const color = F.elements[pair[3]][3],
       tint = F.elements[pair[4]][3];
     const j = F.motions.findIndex((m) => m[0] === motion);
+    if (F.isShot(motion))
+      return F.recipe({
+        frames: 32,
+        fps: 24,
+        layers: [
+          {
+            id,
+            fusion,
+            motion,
+            color,
+            particles: 42,
+            shots: motion === "fan" || motion === "rain" ? 5 : 8,
+            size: 90,
+            reach: 90,
+          },
+        ],
+      });
     const [start, end, x, y] = [
       [32, 97, 0, 0],
       [58, 100, 63, 0],
