@@ -1,8 +1,34 @@
-# SkillFlare · 1.5.0
+# SkillFlare · 1.6.0
 
 **Offline 2D spell effects editor · 3,000 procedural presets · Unity / Godot / Unreal Engine**
 
 [Download ZIP](https://github.com/aidoc9339-web/SkillFlare/releases/latest) · [엔진별 가져오기 / Engine imports](engines/README.md) · [English](#english) · [MIT](LICENSE)
+
+## ⚔ 보스전 직접 플레이 · Play boss fight
+
+ZIP을 풀고 **index.html → ⚔ 보스전 직접 플레이**를 누르세요. 청록색 발밑 표시가 위험 범위 밖으로 나가도록 움직이세요. 부하 두 마리는 플레이어를 추적합니다. 잿불 군주(HP 8,000)를 처치하면 승리합니다.
+
+![Direct combat highlights from all three phases](docs/arena.gif)
+
+| 키 | 동작 | Action |
+|---|---|---|
+| WASD / 방향키 | 이동 | Move |
+| Space | 이동 방향으로 회피, 약 0.33초 무적 | Dash with brief invulnerability |
+| J | 가장 가까운 적에게 연사 | Hold to attack the nearest enemy |
+| Q | 편집 중인 스킬 | Cast the editor effect |
+| E | 체력 최대 400 회복 | Heal up to 400 HP |
+| R | 메테오 광역 공격 | Meteor ultimate |
+| P / Esc | 일시 정지 / 편집기로 돌아가기 | Pause / leave |
+
+- **1단계**는 지정 범위 강타와 3방향 화염탄을 사용합니다. **체력 70% 이하**에서는 세 곳을 동시에 폭격하고 5방향 화염탄과 가로 공격을 추가합니다. **35% 이하**에서는 십자 공격과 7방향 탄막을 사용하며 예고 시간이 짧아집니다.
+- Q는 전투를 열 때의 레이어와 키프레임을 재생합니다. 공격은 시전 시점의 보스 위치를 중심으로 한 번 판정합니다. 회복은 자신에게 적용하고 다른 자기 강화는 4초간 기본 공격을 강화합니다. 전투용 피해량과 재사용 시간은 별도 규칙을 따르며 미리보기의 타수·피해 설정은 적용하지 않습니다.
+- 화면 버튼으로도 조작할 수 있습니다. 전투는 편집 내용을 변경하지 않으며 전투 로직은 엔진용 이펙트에 포함되지 않습니다.
+
+Extract the full ZIP, open **index.html** and click **Play boss fight**. Move the cyan foot marker clear of red warnings. Defeat the 8,000 HP Cinder King while two minions chase you. At 70% HP he adds triple strikes, five shots and lane attacks. At 35% he adds cross strikes and seven shots with shorter warnings. On-screen controls support touch.
+
+Q snapshots the current effect. Offensive skills resolve once around the boss position at cast time. Self skills heal or buff basic attacks for four seconds. The arena has its own cooldowns and damage rules, separate from preview settings. It leaves your project and engine exports unchanged.
+
+## 자동 시연 · Scripted previews
 
 ![Boss encounter and recovery](docs/boss.gif)
 

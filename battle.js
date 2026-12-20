@@ -762,5 +762,5 @@
     c.restore();
     return state.plan ? { ...state.plan, ...state } : null;
   }
-  Object.assign(F, { cue, battle, encounter, opening });
+  Object.assign(F, { cue, battle, encounter, opening, cells });
 })(globalThis.Flare);

@@ -388,3 +388,72 @@ test("Boss preview renders each incoming attack and healing deterministically", 
   for (const n of [-77, -60, -49, -23, 0]) assert(!hit.equals(frame(n)));
   assert(hit.equals(frame(-40)));
 });
+import "./arena.js";
+import "./arena-view.js";
+test("Live arena locks warning locations, allows a dodge, and damages only once", () => {
+  for (const move of ["stay", "up", "dash"]) {
+    const s = Flare.arenaStart({ id: "nova" });
+    for (let i = 1; i <= 106; i++)
+      Flare.arenaTick(s, {
+        up: move === "up" && i > 46,
+        dash: move === "dash" && i === 102,
+      });
+    assert.equal(s.areas[0].x, 176);
+    assert.equal(s.hero.hp, move === "stay" ? 880 : 1200);
+    if (move === "dash") assert(s.evades > 0);
+  }
+});
+test("Boss changes patterns at both HP thresholds", () => {
+  for (const [hp, phase, types] of [
+    [5601, 1, ["slam"]],
+    [5600, 2, ["slam", "slam", "slam"]],
+    [2800, 3, ["row", "column"]],
+  ]) {
+    const s = Flare.arenaStart({ id: "nova" });
+    s.boss.hp = hp;
+    for (let i = 0; i < 50; i++) Flare.arenaTick(s);
+    assert.equal(s.phase, phase);
+    assert.deepEqual(
+      s.areas.map((a) => a.kind),
+      types,
+    );
+  }
+});
+test("Arena skill snapshot, healing cap and cooldown, loss and retry", () => {
+  const project = Flare.create("normal", "healing", "heal"),
+    s = Flare.arenaStart(project);
+  s.hero.hp = 1050;
+  for (let i = 0; i < 60; i++) Flare.arenaTick(s, { skill: true });
+  assert.equal(s.hero.hp, 1200);
+  assert.equal(s.cool.skill, 163);
+  assert.equal(s.boss.hp, s.boss.max);
+  assert.deepEqual(s.p, project);
+  for (let i = 0; i < 1400; i++) Flare.arenaTick(s);
+  assert.equal(s.result, "loss");
+  const frame = s.frame;
+  Flare.arenaTick(s, { heal: true });
+  assert.equal(s.frame, frame);
+  assert.equal(Flare.arenaStart(project).hero.hp, 1200);
+});
+test("Movement can win a complete three-phase fight", async () => {
+  const s = Flare.arenaStart({ id: "nova" }),
+    phases = new Set();
+  const sheet = await loadImage("art/duel.png"),
+    ctx = createCanvas(960, 540).getContext("2d");
+  for (let i = 0; i < 1800 && !s.result; i++) {
+    Flare.arenaTick(s, {
+      up: i % 120 < 60,
+      down: i % 120 >= 60,
+      attack: true,
+      skill: true,
+      heal: true,
+      ult: true,
+    });
+    if (!phases.has(s.phase)) Flare.drawArena(ctx, s, sheet);
+    phases.add(s.phase);
+  }
+  assert.deepEqual([...phases], [1, 2, 3]);
+  assert.equal(s.result, "win");
+  assert.equal(s.boss.hp, 0);
+  assert(s.hero.hp > 0);
+});

@@ -954,6 +954,142 @@
     #stage.battling .tag {
       display: none;
     }
+    #enterArena {
+      background: #ffca7a;
+      color: #241529;
+      font-weight: bold;
+    }
+    #arena {
+      box-sizing: border-box;
+      width: min(1060px, 98vw, 145vh);
+      max-width: 98vw;
+      max-height: 98dvh;
+      padding: 12px;
+      border: 1px solid #565173;
+      border-radius: 18px;
+      background: #101426;
+      color: white;
+      user-select: none;
+    }
+    #arena::backdrop {
+      background: #040511de;
+    }
+    #arena .row {
+      flex-wrap: wrap;
+      margin: 4px 0 10px;
+      gap: 6px;
+    }
+    #arena button {
+      padding: 9px 12px;
+      touch-action: none;
+    }
+    #arena .board {
+      position: relative;
+    }
+    #field {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      outline: none;
+    }
+    #arenaMessage:not([hidden]) {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #070e26ab;
+      color: #ffe29e;
+      font-size: clamp(16px, 3vw, 34px);
+      font-weight: bold;
+    }
+    #arena .pad {
+      display: flex;
+      gap: 6px;
+      margin: 10px 0;
+      align-items: stretch;
+      touch-action: none;
+    }
+    .pad [data-act] {
+      flex: 1;
+      min-width: 0;
+      background: linear-gradient(
+        to top,
+        #452e52 var(--wait),
+        #222e45 var(--wait)
+      );
+      font-weight: bold;
+      color: #aeecff;
+    }
+    .pad [data-act="ult"] {
+      color: #ffcc87;
+    }
+    .pad small {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+    }
+    .pad nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+    }
+    .pad nav button:first-child {
+      grid-column: 2;
+    }
+    .pad nav button:nth-child(2) {
+      grid-column: 1;
+    }
+    #arena button:active {
+      background: #515582;
+    }
+    @media (max-width: 700px), (max-height: 530px) {
+      #arena {
+        width: 98vw;
+        padding: 6px;
+      }
+      #arena button {
+        font-size: 11px;
+        padding: 6px 4px;
+      }
+      #arena .pad {
+        gap: 3px;
+      }
+      #arena .pad nav button {
+        min-width: 29px;
+      }
+      #arena .row b {
+        font-size: 13px;
+      }
+      #arena .help {
+        font-size: 11px;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 530px) {
+      #field {
+        max-height: 60dvh;
+        object-fit: contain;
+      }
+      #arena .help {
+        display: none;
+      }
+      #arena .pad {
+        margin: 4px 0;
+      }
+    }
+    @media (max-width: 560px) {
+      #arena .pad button {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      #arena .pad button span {
+        display: block;
+        font-size: 10px;
+        line-height: 1.4;
+      }
+      #arena .pad small {
+        font-size: 10px;
+      }
+    }
   </style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
@@ -962,7 +1098,7 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.5</b>
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.6</b>
     <button id="examples" data-en="Genre examples">장르별 예제</button
     ><button id="library" data-en="✦  3,000 presets">✦ 프리셋 3,000</button
     ><button hidden id="restore" data-en="Previous project">이전 작업</button
@@ -1006,6 +1142,9 @@
       </div>
       <div id="quick"></div>
       <div class="row" id="combat">
+        <button id="enterArena" data-en="⚔ Play boss fight">
+          ⚔ 보스전 직접 플레이
+        </button>
         <button id="fight" aria-pressed="false" disabled data-en="Battle">
           전투 미리보기
         </button>
@@ -1218,6 +1357,46 @@
   <script src="genres.js"></script>
   <script src="catalog.js"></script>
   <script src="battle.js"></script>
+  <dialog id="arena" aria-label="Boss arena">
+    <div class="row">
+      <b data-en="Cinder King · Boss arena">잿불 군주 · 보스전</b
+      ><button class="push" id="pauseRound">정지</button
+      ><button id="retry" data-en="Retry">다시 도전</button
+      ><button id="leaveArena" data-en="Editor ×">편집기로 ×</button>
+    </div>
+    <div class="board">
+      <canvas id="field" width="960" height="540" tabindex="0"></canvas>
+      <div id="arenaMessage" hidden role="status"></div>
+    </div>
+    <div class="pad">
+      <nav>
+        <button data-dir="up" aria-label="up">▲</button
+        ><button data-dir="left" aria-label="left">◀</button
+        ><button data-dir="down" aria-label="down">▼</button
+        ><button data-dir="right" aria-label="right">▶</button>
+      </nav>
+      <button data-act="dash">
+        <span data-en="Space Dodge">Space 회피</span><small></small></button
+      ><button data-act="attack">
+        <span data-en="J Strike">J 공격</span><small></small></button
+      ><button data-act="skill">
+        <span data-en="Q Skill">Q 내 스킬</span><small></small></button
+      ><button data-act="heal">
+        <span data-en="E Heal">E 힐</span><small></small></button
+      ><button data-act="ult">
+        <span data-en="R Meteor">R 메테오</span><small></small>
+      </button>
+    </div>
+    <small
+      class="help"
+      data-en="WASD / arrows to move · Hold J to attack · Q uses your effect · P pauses. Leave the red zones and defeat the boss."
+      >WASD / 방향키 이동 · J 길게 눌러 연사 · Q 편집한 효과 사용 · P 일시 정지
+      · 붉은 범위를 피해 보스를 처치하세요.</small
+    >
+  </dialog>
+  <script src="arena.js"></script>
+  <script src="arena-view.js"></script>
   <script src="studio.js"></script>
   <script src="paths.js"></script>
+  <script src="arena-ui.js"></script>
 </html>
