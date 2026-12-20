@@ -7,3 +7,9 @@
 - Following codexguide, the prototype uses one caster and one target. Contact is timed from a representative clip, so arbitrary paths can miss the illustrated target.
 
 In automated Chrome checks the same six-layer project produced identical sheets with Battle on and off. Frame inspection revealed that bright effects hid the caster during melee and healing. The preview now composites part of the caster back over these effects. No human playtest or game engine run was performed.
+
+## Multi-target rehearsal · 1.4
+
+Following genre2 (p. 319), e7 (p. 97) and q3 (p. 343), contact events drive HP, floating damage, recoil and hit counts. Target positions are fixed for one combo. Replaying events up to the requested frame makes backward seeks deterministic. A final-frame hold keeps the result readable.
+
+Automated browser checks covered 3 × 5 meteor hits, a two-enemy single-target override, rewind, mobile layout and identical effect exports with the stage enabled or disabled. Node checks cover misses, knockouts, all 3,000 presets' HP bounds and healing. No game or human playtest was run.

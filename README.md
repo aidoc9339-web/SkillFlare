@@ -1,19 +1,22 @@
-# SkillFlare · 1.3.0
+# SkillFlare · 1.4.0
 
 **Offline 2D spell effects editor · 3,000 procedural presets · Unity / Godot / Unreal Engine**
 
 [Download ZIP](https://github.com/aidoc9339-web/SkillFlare/releases/latest) · [엔진별 가져오기 / Engine imports](engines/README.md) · [English](#english) · [MIT](LICENSE)
 
-![Battle preview · 직선 발사, 돌진, 회복, 메테오](docs/battle.gif)
+![메테오 궁극기 · 15 hits](docs/ultimate.gif)
 
 ## 전투 미리보기 · Battle preview
 
-ZIP 전체를 풀고 **index.html**을 여세요. **광역 · 마법 → 메테오 → 궁극기**를 선택한 뒤 **발동 프레임**으로 낙하 순간에 멈춰 보세요. 재생 속도를 0.25×로 바꾸면 시전부터 피격과 회복까지 천천히 볼 수 있습니다. **전투 미리보기**를 다시 누르면 효과만 편집할 수 있습니다.
+ZIP 전체를 풀고 **index.html → 전투 미리보기 → ✦ 메테오 궁극기 보기**를 선택하세요. 전투 화면이 열려 있다면 바로 궁극기 버튼을 누르세요. 세 마리가 200씩 다섯 번 맞으면 15 HIT와 3000 DMG가 표시됩니다. **발동 프레임**으로 첫 타격에 멈춘 뒤 한 프레임씩 이동하거나 0.25×로 재생하세요.
 
-- 자동 판정은 첫 번째 활성 공격 또는 상태 레이어를 기준으로 합니다. 원거리, 근접, 대상 지정, 자기 강화를 직접 선택할 수도 있습니다. 경로와 다단 공격은 대표 시점 한 번으로 연출합니다. 충돌이나 피해량을 계산하지 않습니다.
-- **광휘 레이어 추가**는 일반 편집 레이어를 하나 사용합니다(최대 8개). 이 레이어는 JSON과 PNG에 저장됩니다. 전투 배경, 두 캐릭터, 연출용 섬광과 잔상은 저장되지 않습니다. 사용자가 추가한 PNG는 효과 단독 보기에서 확인하세요.
+- 몬스터 1~3마리의 초기 체력은 각각 1,000입니다. 단일 대상, 소형·대형 광역, 1~8타, 타격당 피해를 조합하세요. 실제 타수는 첫 타격부터 남은 프레임 수와 체력에 따라 제한됩니다. 누적 피해는 실제로 줄어든 체력의 합입니다.
+- 첫 번째 활성 공격·상태 레이어(없으면 첫 활성 레이어)의 발동 시점에 범위 안에 있는 대상을 정합니다. 직선 발사는 진행 방향과 이동 거리를 반영합니다. 그 밖의 궤적은 지정된 중심점과 범위로 단순화합니다. 연타는 같은 대상에 적용하며 자기 강화는 적에게 피해를 주지 않습니다.
+- 다음 재생 주기에는 체력이 복구됩니다. 전투 설정과 체력, 캐릭터, 배경 및 피격 연출은 미리보기 전용입니다. **광휘 레이어 추가**는 편집 가능한 레이어 하나를 사용하며 JSON과 PNG에 포함됩니다.
 
-Extract the full ZIP and open **index.html**. Choose **Area & magic → Meteor strike → Ultimate**, then **Impact frame**. Use 0.25× playback to inspect the cast and recoil. Toggle **Battle** to return to the isolated effect. Auto selects one illustrative impact per loop. Override with Ranged, Melee, Target or Self for custom paths. This preview does not simulate game physics. **Add flare layer** creates an editable, exportable layer. The arena and actors stay out of exports.
+Extract the full ZIP and open **index.html**. In Battle, select **Meteor ultimate**. Three enemies take five 200-point hits each. **Impact frame** pauses at first contact. Step or scrub to inspect HP, damage and knockouts.
+
+Choose 1–3 enemies, single or area targeting, 1–8 hits and damage per hit. The primary clip locks targets at impact using a circular range check. Straight shots account for heading and travel. Other trajectories use an approximate impact center. Follow-ups are limited by remaining frames and HP. Buffs spare enemies. The simulator resets each loop and stays out of exported effects and engine adapters. **Add flare layer** creates an exportable layer.
 
 Original actor sheet generated with OpenAI ImageGen for SkillFlare. See [design notes](docs/game-design.md).
 

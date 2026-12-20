@@ -215,7 +215,8 @@ function switchStage(on) {
   fighting = on;
   $("stage").classList.toggle("battling", on);
   $("fight").setAttribute("aria-pressed", String(on));
-  for (const id of ["aim", "speed", "impact", "cue"]) $(id).hidden = !on;
+  for (const id of ["aim", "speed", "impact", "cue", "encounter"])
+    $(id).hidden = !on;
   preview();
 }
 sheet.onload = () => {
@@ -229,7 +230,37 @@ sheet.src = "art/duel.png";
 $("fight").onclick = () => switchStage(!fighting);
 for (const id of ["keyMode", "grid"])
   $(id).addEventListener("click", () => switchStage(false), true);
-$("aim").onchange = () => preview();
+for (const key of ["aim", "mobCount", "area", "strikes", "damage"])
+  $(key).onchange = () => preview();
+function battleOptions() {
+  return {
+    count: +$("mobCount").value,
+    area: $("area").value,
+    hits: +$("strikes").value,
+    damage: +$("damage").value,
+  };
+}
+$("showUlt").onclick = () => {
+  if (quickSession !== JSON.stringify(p) || img) {
+    prior = { p, active, n, img };
+    $("restore").hidden = false;
+  }
+  $("aim").value = "auto";
+  $("area").value = "auto";
+  $("mobCount").value = "3";
+  $("strikes").value = "0";
+  $("damage").value = "0";
+  $("family").value = "area";
+  populatePatterns();
+  $("pattern").value = "meteor";
+  p = Flare.create("ultimate", "meteor", "fire");
+  img = null;
+  quickSession = JSON.stringify(p);
+  active = 1;
+  n = 0;
+  setup();
+  play(true);
+};
 $("impact").onclick = () => {
   const cue = Flare.cue(p, $("aim").value);
   if (cue) seek(cue.hit);
@@ -276,6 +307,7 @@ function preview() {
       p,
       n,
       $("aim").value,
+      battleOptions(),
     );
     $("impact").disabled = !cue;
     $("cue").textContent = cue
@@ -288,8 +320,12 @@ function preview() {
             : n === cue.hit
               ? cue.mode === "self"
                 ? say("강화", "Buff")
-                : say("명중", "Hit")
-              : say("여운", "Recovery")) +
+                : cue.hits
+                  ? say("명중", "Hit")
+                  : say("빗나감", "Miss")
+              : cue.units.some((unit) => unit.events.at(-1)?.frame === n)
+                ? say("연타", "Hit")
+                : say("여운", "Recovery")) +
         "  /  " +
         (cue.hit + 1) +
         " F  ·  " +
@@ -864,7 +900,8 @@ $("remove").onclick = () => {
 };
 function tick(now) {
   const interval = 1000 / (p.fps * (fighting ? Number($("speed").value) : 1));
-  if (playing && now - last >= interval) {
+  const hold = fighting && n === p.frames - 1 ? 380 : 0;
+  if (playing && now - last >= interval + hold) {
     n = (n + (fighting ? 1 : Math.floor((now - last) / interval))) % p.frames;
     last = now - ((now - last) % interval);
     preview();

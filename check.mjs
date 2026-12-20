@@ -294,3 +294,51 @@ test("Battle frames are seekable and leave exports intact", async () => {
     assert.deepEqual(p, copy);
   }
 });
+test("Meteor pulses, HP, overkill, rewind and single-target isolation", () => {
+  const p = Flare.create("ultimate", "meteor", "fire"),
+    hit = Flare.cue(p).hit;
+  const at = (n, opts) => Flare.encounter(p, n, "auto", opts);
+  assert.equal(at(hit - 1).hits, 0);
+  assert.deepEqual(
+    at(hit).units.map((u) => u.hp),
+    [800, 800, 800],
+  );
+  const last = at(47);
+  assert.equal(last.total, 3000);
+  assert.equal(last.hits, 15);
+  for (const u of last.units) {
+    assert.equal(u.hp, 0);
+    assert.equal(new Set(u.events.map((e) => e.frame)).size, 5);
+  }
+  assert.deepEqual(
+    at(hit).units.map((u) => u.hp),
+    [800, 800, 800],
+  );
+  assert.equal(at(0).total, 0);
+  assert.equal(at(47, { area: "single", hits: 8, damage: 500 }).hits, 2);
+  assert.deepEqual(
+    at(47, { area: "small", hits: 1, damage: 50 }).units.map((u) => u.hp),
+    [1000, 950, 1000],
+  );
+  assert.equal(at(47, { count: 2, hits: 8, damage: 50 }).hits, 16);
+  assert.equal(at(47, { count: 1, hits: 8, damage: 50 }).total, 400);
+  assert.equal(Flare.encounter(p, 47, "self").total, 0);
+});
+test("Miss, hidden clip, self buff and every preset's damage bounds", () => {
+  const shot = Flare.create("normal", "forward");
+  assert.equal(Flare.encounter(shot, 23).hits, 1);
+  shot.layers[0].heading = 90;
+  assert.equal(Flare.encounter(shot, 23).hits, 0);
+  shot.layers[0].visible = false;
+  assert.equal(Flare.encounter(shot, 23).hits, 0);
+  for (let i = 1; i <= 3000; i++) {
+    const p = Flare.build("SF" + String(i).padStart(4, "0")),
+      s = Flare.encounter(p, p.frames - 1);
+    if (s.plan?.mode === "self") assert.equal(s.total, 0);
+    assert.equal(
+      s.total,
+      s.units.reduce((sum, u) => sum + 1000 - u.hp, 0),
+    );
+    assert(s.units.every((u) => u.hp >= 0 && u.hp <= 1000));
+  }
+});
