@@ -342,3 +342,49 @@ test("Miss, hidden clip, self buff and every preset's damage bounds", () => {
     assert(s.units.every((u) => u.hp >= 0 && u.hp <= 1000));
   }
 });
+test("Enemy movement, contact, boss damage and rewind", () => {
+  const p = Flare.create("ultimate", "meteor", "fire");
+  const at = (n, extra) =>
+    Flare.encounter(p, n, "auto", { scene: "boss", ...extra });
+  assert.equal(Flare.opening({ scene: "boss" }), 96);
+  assert.equal(Flare.opening({ scene: "dummy" }), 0);
+  assert(at(-77).units[0].x < at(-96).units[0].x);
+  assert.deepEqual(
+    [-96, -78, -77, -60, -41, -40, -23].map((n) => at(n).hero.hp),
+    [1200, 1200, 1020, 880, 880, 460, 960],
+  );
+  assert.equal(at(0, { recover: false }).hero.hp, 460);
+  assert.deepEqual(
+    at(47).units.map((u) => u.hp),
+    [0, 0, 2600],
+  );
+  assert.equal(at(-40).hero.hp, 460);
+  assert.equal(at(-96).hero.hp, 1200);
+  assert.equal(at(47, { scene: "dummy" }).hero.events.length, 0);
+  assert.equal(at(-35, { scene: "wave" }).hero.hp, 740);
+});
+test("Direct healing replaces auto recovery and clamps at max HP", () => {
+  const p = Flare.create("normal", "healing", "heal"),
+    hit = Flare.cue(p).hit;
+  for (const scene of ["boss", "wave"])
+    for (const count of [1, 2, 3]) {
+      const at = (n) => Flare.encounter(p, n, "auto", { scene, count });
+      assert.equal(at(hit - 1).hero.events.length, count);
+      assert.equal(at(hit).hero.hp, Math.min(1200, at(hit - 1).hero.hp + 650));
+      assert.equal(at(hit).hero.events.length, count + 1);
+      assert.equal(at(hit).hits, 0);
+      assert.equal(at(0).hero.hp, at(hit - 1).hero.hp);
+    }
+});
+test("Boss preview renders each incoming attack and healing deterministically", async () => {
+  const sheet = await loadImage("art/duel.png"),
+    p = Flare.create("normal", "forward");
+  const c = createCanvas(960, 480);
+  function frame(n) {
+    Flare.battle(c.getContext("2d"), sheet, p, n, "auto", { scene: "boss" });
+    return c.toBuffer("image/png");
+  }
+  const hit = frame(-40);
+  for (const n of [-77, -60, -49, -23, 0]) assert(!hit.equals(frame(n)));
+  assert(hit.equals(frame(-40)));
+});

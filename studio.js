@@ -209,10 +209,51 @@ function render(c, i, s, previewOnly = false) {
   draw(c, p, i / p.frames, s);
 }
 const sheet = new Image();
-let fighting = false;
+let fighting = false,
+  intro = 0;
+function openingFrames() {
+  return fighting ? Flare.opening(battleOptions()) : 0;
+}
+function replay() {
+  intro = -openingFrames();
+  n = 0;
+  play(true);
+  preview();
+}
+$("restart").onclick = replay;
+$("combatSeek").oninput = (e) =>
+  jumpRound(Number(e.target.value) - openingFrames());
+function jumpRound(frame) {
+  play(false);
+  const len = openingFrames() + p.frames;
+  const pos = ((frame + openingFrames() + len) % len) - openingFrames();
+  intro = Math.min(0, pos);
+  n = Math.max(0, pos);
+  preview();
+}
+$("scene").onchange = replay;
+$("recover").onchange = () => preview();
+$("showHeal").onclick = () => {
+  if (quickSession !== JSON.stringify(p) || img) {
+    prior = { p, active, n, img };
+    $("restore").hidden = false;
+  }
+  $("family").value = "self";
+  populatePatterns();
+  $("pattern").value = "healing";
+  $("aim").value = "auto";
+  p = Flare.create("normal", "healing", "heal");
+  img = null;
+  quickSession = JSON.stringify(p);
+  active = n = 0;
+  setup();
+  replay();
+};
 function switchStage(on) {
   if (on) globalThis.finishKeys?.();
   fighting = on;
+  intro = on && playing ? -openingFrames() : 0;
+  if (intro) n = 0;
   $("stage").classList.toggle("battling", on);
   $("fight").setAttribute("aria-pressed", String(on));
   for (const id of ["aim", "speed", "impact", "cue", "encounter"])
@@ -234,6 +275,8 @@ for (const key of ["aim", "mobCount", "area", "strikes", "damage"])
   $(key).onchange = () => preview();
 function battleOptions() {
   return {
+    scene: $("scene").value,
+    recover: $("recover").value === "on",
     count: +$("mobCount").value,
     area: $("area").value,
     hits: +$("strikes").value,
@@ -245,6 +288,7 @@ $("showUlt").onclick = () => {
     prior = { p, active, n, img };
     $("restore").hidden = false;
   }
+  intro = 0;
   $("aim").value = "auto";
   $("area").value = "auto";
   $("mobCount").value = "3";
@@ -259,7 +303,7 @@ $("showUlt").onclick = () => {
   active = 1;
   n = 0;
   setup();
-  play(true);
+  replay();
 };
 $("impact").onclick = () => {
   const cue = Flare.cue(p, $("aim").value);
@@ -299,16 +343,28 @@ $("boost").onclick = () => {
   play(true);
 };
 function preview() {
+  $("round").hidden = !openingFrames();
+  $("recover").disabled = !openingFrames();
+  if (n !== 0 || !openingFrames()) intro = 0;
   $("boost").disabled = p.layers.length >= 8 || !Flare.cue(p);
   if (fighting) {
     const cue = Flare.battle(
       $("duel").getContext("2d"),
       sheet,
       p,
-      n,
+      intro || n,
       $("aim").value,
       battleOptions(),
     );
+    $("combatSeek").max = openingFrames() + p.frames - 1;
+    $("combatSeek").value = openingFrames() + (intro || n);
+    $("phase").textContent = intro
+      ? intro < -33
+        ? say("적 공격", "Incoming")
+        : cue?.hero.auto
+          ? say("자동 회복", "Healing")
+          : say("대기", "Ready")
+      : say("내 스킬", "My skill");
     $("impact").disabled = !cue;
     $("cue").textContent = cue
       ? $("aim").querySelector('[value="' + cue.mode + '"]').textContent +
@@ -331,6 +387,13 @@ function preview() {
         " F  ·  " +
         say("전투 장면은 PNG에서 제외", "Stage excluded from PNG")
       : say("표시할 레이어 없음", "No visible layers");
+    if (intro)
+      $("cue").textContent =
+        $("phase").textContent +
+        " · " +
+        (openingFrames() + intro + 1) +
+        " / " +
+        openingFrames();
   } else {
     const c = $("view").getContext("2d");
     c.clearRect(0, 0, 768, 768);
@@ -831,11 +894,12 @@ function play(on) {
 }
 function seek(i) {
   play(false);
+  intro = 0;
   n = (i + p.frames) % p.frames;
   preview();
 }
-$("prev").onclick = () => seek(n - 1);
-$("next").onclick = () => seek(n + 1);
+$("prev").onclick = () => jumpRound((intro || n) - 1);
+$("next").onclick = () => jumpRound((intro || n) + 1);
 $("seek").oninput = (e) => seek(+e.target.value);
 $("play").onclick = () => play(!playing);
 function save(blob, name) {
@@ -899,10 +963,15 @@ $("remove").onclick = () => {
   update();
 };
 function tick(now) {
-  const interval = 1000 / (p.fps * (fighting ? Number($("speed").value) : 1));
+  const interval =
+    1000 / ((intro ? 24 : p.fps) * (fighting ? Number($("speed").value) : 1));
   const hold = fighting && n === p.frames - 1 ? 380 : 0;
   if (playing && now - last >= interval + hold) {
-    n = (n + (fighting ? 1 : Math.floor((now - last) / interval))) % p.frames;
+    if (intro < 0) intro++;
+    else {
+      n = (n + (fighting ? 1 : Math.floor((now - last) / interval))) % p.frames;
+      if (n === 0) intro = -openingFrames();
+    }
     last = now - ((now - last) % interval);
     preview();
   }

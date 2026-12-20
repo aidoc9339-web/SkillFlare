@@ -1,20 +1,33 @@
-# SkillFlare · 1.4.0
+# SkillFlare · 1.5.0
 
 **Offline 2D spell effects editor · 3,000 procedural presets · Unity / Godot / Unreal Engine**
 
 [Download ZIP](https://github.com/aidoc9339-web/SkillFlare/releases/latest) · [엔진별 가져오기 / Engine imports](engines/README.md) · [English](#english) · [MIT](LICENSE)
 
+![Boss encounter and recovery](docs/boss.gif)
+
+## 보스전 · Boss battle
+
+ZIP을 풀고 **index.html**에서 **보스전 → 메테오 궁극기 보기**를 눌러 보세요. 기본 세 마리 편성에서 돌진(180), 화염탄(140), 보스의 불기둥(420)을 맞은 캐릭터는 1,200 HP 중 460이 남습니다. 자동 힐로 500을 회복한 뒤 메테오로 반격합니다.
+
+- **힐 시연**은 자동 힐 대신 회복 스킬을 직접 시전해 최대 650을 회복합니다. **자동 힐 끄기**로 다른 스킬의 시전 전 회복을 생략할 수 있습니다.
+- **일반 전투**에서는 일반 몬스터만 등장합니다. **보스전**은 마지막 한 자리를 HP 3,600의 보스가 차지합니다. 한 마리를 선택하면 보스만 등장합니다.
+- **전투 재생** 옆 초록색 막대로 적의 공격과 회복, 반격을 되감으세요. 아래쪽 편집 타임라인은 선택한 스킬만 다룹니다. **고정 표적**을 선택하면 적 공격을 생략합니다.
+- 이 장면은 한 차례씩 주고받는 반복 시연입니다. 적은 공격 후 원래 위치로 돌아오며 매 주기 시작 시 체력이 초기화됩니다. 전투 설정은 PNG와 프로젝트 JSON에 포함되지 않습니다.
+
+Open **index.html → Boss battle → Meteor ultimate**. The final enemy slot becomes a 3,600 HP boss. Watch the charge, fireball and telegraphed flame strike, then recover 500 HP and counterattack. **Heal demo** replaces automatic healing with a direct heal of up to 650 HP. The battle slider includes 96 opening frames at 24 FPS. The effect timeline and exports contain only your selected skill. This scripted exchange resets each cycle. Select **Dummies** to skip the enemy turn.
+
 ![메테오 궁극기 · 15 hits](docs/ultimate.gif)
 
 ## 전투 미리보기 · Battle preview
 
-ZIP 전체를 풀고 **index.html → 전투 미리보기 → ✦ 메테오 궁극기 보기**를 선택하세요. 전투 화면이 열려 있다면 바로 궁극기 버튼을 누르세요. 세 마리가 200씩 다섯 번 맞으면 15 HIT와 3000 DMG가 표시됩니다. **발동 프레임**으로 첫 타격에 멈춘 뒤 한 프레임씩 이동하거나 0.25×로 재생하세요.
+ZIP 전체를 풀고 **index.html → 고정 표적 → ✦ 메테오 궁극기 보기**를 선택하세요. 전투 화면이 닫혀 있으면 전투 미리보기를 먼저 켜세요. 세 마리가 200씩 다섯 번 맞으면 15 HIT와 3000 DMG가 표시됩니다. **발동 프레임**으로 첫 타격에 멈춘 뒤 한 프레임씩 이동하거나 0.25×로 재생하세요.
 
 - 몬스터 1~3마리의 초기 체력은 각각 1,000입니다. 단일 대상, 소형·대형 광역, 1~8타, 타격당 피해를 조합하세요. 실제 타수는 첫 타격부터 남은 프레임 수와 체력에 따라 제한됩니다. 누적 피해는 실제로 줄어든 체력의 합입니다.
 - 첫 번째 활성 공격·상태 레이어(없으면 첫 활성 레이어)의 발동 시점에 범위 안에 있는 대상을 정합니다. 직선 발사는 진행 방향과 이동 거리를 반영합니다. 그 밖의 궤적은 지정된 중심점과 범위로 단순화합니다. 연타는 같은 대상에 적용하며 자기 강화는 적에게 피해를 주지 않습니다.
 - 다음 재생 주기에는 체력이 복구됩니다. 전투 설정과 체력, 캐릭터, 배경 및 피격 연출은 미리보기 전용입니다. **광휘 레이어 추가**는 편집 가능한 레이어 하나를 사용하며 JSON과 PNG에 포함됩니다.
 
-Extract the full ZIP and open **index.html**. In Battle, select **Meteor ultimate**. Three enemies take five 200-point hits each. **Impact frame** pauses at first contact. Step or scrub to inspect HP, damage and knockouts.
+Extract the full ZIP and open **index.html**. In Battle, select **Dummies → Meteor ultimate**. Three enemies take five 200-point hits each. **Impact frame** pauses at first contact. Step or scrub to inspect HP, damage and knockouts.
 
 Choose 1–3 enemies, single or area targeting, 1–8 hits and damage per hit. The primary clip locks targets at impact using a circular range check. Straight shots account for heading and travel. Other trajectories use an approximate impact center. Follow-ups are limited by remaining frames and HP. Buffs spare enemies. The simulator resets each loop and stays out of exported effects and engine adapters. **Add flare layer** creates an exportable layer.
 

@@ -13,3 +13,9 @@ In automated Chrome checks the same six-layer project produced identical sheets 
 Following genre2 (p. 319), e7 (p. 97) and q3 (p. 343), contact events drive HP, floating damage, recoil and hit counts. Target positions are fixed for one combo. Replaying events up to the requested frame makes backward seeks deterministic. A final-frame hold keeps the result readable.
 
 Automated browser checks covered 3 × 5 meteor hits, a two-enemy single-target override, rewind, mobile layout and identical effect exports with the stage enabled or disabled. Node checks cover misses, knockouts, all 3,000 presets' HP bounds and healing. No game or human playtest was run.
+
+## Enemy turn and recovery · 1.5
+
+The editor uses a scripted exchange for VFX authors. Based on genre2 (p. 319), e7 (p. 97) and sp9 (p. 257), a closing enemy, ranged attacker and telegraphed boss strike use separate timings. Negative frame indices isolate enemy movement and optional healing from the export timeline. Damage and restoration are recomputed for every seek. Direct healing replaces automatic recovery.
+
+Automated Chrome checks covered movement, damage, recovery, rewind, mode changes, mobile width and PNG parity. SkillReadability compared 16 matched 960 × 480 frames from the opening, every six frames, with effects enabled and disabled. Difference threshold 50, limits 35% screen and 5% HUD, focus rectangle (3%, 3%, 28%, 11%). The initial peak in the HP region was 28.01%. After moving the flame start below the HUD and adding a backing panel, peak screen difference was 17.74% at sample 11 and peak HUD difference 0% across all samples (first sample tied). Longest exceedance was zero. This measures sampled image differences. No human gameplay test was conducted.

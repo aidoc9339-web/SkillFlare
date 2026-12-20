@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { render, all } from "./render.mjs";
-const server = new McpServer({ name: "skillflare", version: "1.4.0" });
+const server = new McpServer({ name: "skillflare", version: "1.5.0" });
 const number = (lo, hi) => z.number().int().min(lo).max(hi).optional();
 const id = z.enum(all.map((a) => a[0]));
 const kind = z.enum(["normal", "ultimate"]);

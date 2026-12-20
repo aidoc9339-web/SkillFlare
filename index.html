@@ -932,6 +932,28 @@
     #stage.battling #cue {
       bottom: 3px;
     }
+    #round:not([hidden]) {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #combatSeek {
+      flex: 1;
+      min-width: 80px;
+      accent-color: #38dfbd;
+    }
+    #round button {
+      font-size: 12px;
+      padding: 6px 9px;
+    }
+    #showHeal,
+    #phase {
+      color: #79f7d4;
+    }
+    #stage.battling .tag {
+      display: none;
+    }
   </style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
@@ -940,7 +962,7 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.4</b>
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.5</b>
     <button id="examples" data-en="Genre examples">장르별 예제</button
     ><button id="library" data-en="✦  3,000 presets">✦ 프리셋 3,000</button
     ><button hidden id="restore" data-en="Previous project">이전 작업</button
@@ -1005,6 +1027,15 @@
         </button>
       </div>
       <div id="encounter" hidden>
+        <select id="scene" aria-label="Enemy turn">
+          <option value="boss" data-en="Boss battle">보스전</option>
+          <option value="wave" data-en="Skirmish">일반 전투</option>
+          <option value="dummy" data-en="Dummies">고정 표적</option>
+        </select>
+        <select id="recover" aria-label="Auto heal">
+          <option value="on" data-en="Auto heal">자동 힐</option>
+          <option value="off" data-en="No auto heal">자동 힐 끄기</option>
+        </select>
         <select id="mobCount" aria-label="Monsters">
           <option value="1" data-en="1 enemy">몬스터 1마리</option>
           <option value="2" data-en="2 enemies">몬스터 2마리</option>
@@ -1040,6 +1071,17 @@
         <button id="showUlt" data-en="✦ Meteor ultimate">
           ✦ 메테오 궁극기 보기
         </button>
+      </div>
+      <div id="round" hidden>
+        <button id="restart" data-en="↺ Battle">↺ 전투 재생</button
+        ><button id="showHeal" data-en="✚ Heal demo">✚ 힐 시연</button
+        ><input
+          type="range"
+          id="combatSeek"
+          aria-label="Battle timeline"
+          min="0"
+          value="0"
+        /><small id="phase"></small>
       </div>
       <div id="anim" hidden>
         <div class="row">

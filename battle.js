@@ -67,6 +67,46 @@
       launch: Math.min(hit, Math.max(a, Math.floor(hit * 0.38))),
     };
   }
+  // Negative frames form the enemy turn. Frame zero remains the first exported frame.
+  const healFX = F.create("normal", "healing", "heal");
+  function opening(options) {
+    return ["boss", "wave"].includes(options.scene) ? 96 : 0;
+  }
+  function turn(units, plan, n, options) {
+    const active = opening(options) > 0,
+      events = [];
+    let hp = 1200;
+    function adjust(frame, amount) {
+      if (n < frame) return;
+      const value = Math.max(-hp, Math.min(1200 - hp, amount));
+      hp += value;
+      if (value) events.push({ frame, value });
+    }
+    if (active) {
+      units.forEach((u, i) => {
+        const melee = !u.boss && i === 0;
+        u.attack = u.boss ? -40 : melee ? -77 : i === 1 ? -60 : -44;
+        const age = n - u.attack;
+        const step = (t) => clip((t + 15) / 14) * clip(1 - t / 13);
+        const distance = melee ? u.x - 302 : u.boss ? 20 : 31;
+        if (!melee || Math.abs(u.x - step(0) * distance - 176) <= 140)
+          adjust(u.attack, u.boss ? -420 : melee ? -180 : -140);
+        u.age = age;
+        u.walk = step(age);
+        u.x -= u.walk * distance;
+        u.melee = melee;
+      });
+    }
+    const healing =
+      plan?.mode === "self" &&
+      (plan.core.motion === "healing" ||
+        (plan.core.motion === "still" && plan.core.id === "heal"));
+    const auto = active && !healing && options.recover !== false;
+    if (auto) adjust(-23, 500);
+    if (healing && active) adjust(plan.hit, 650);
+    return { hp, events, auto, active };
+  }
+
   // Resolve the same events for playback, scrubbing and single-frame stepping.
   function encounter(p, n, override = "auto", options = {}) {
     const plan = cue(p, override);
@@ -100,7 +140,9 @@
     const radius = wide ? (options.area === "small" ? 100 : 227) : 0;
     const units = Array.from({ length: count }, (_, i) => ({
       x: 660 + 182 * (i - (count - 1) / 2),
-      hp: 1000,
+      boss: options.scene === "boss" && i === count - 1,
+      max: options.scene === "boss" && i === count - 1 ? 3600 : 1000,
+      hp: options.scene === "boss" && i === count - 1 ? 3600 : 1000,
       events: [],
     }));
     const target = wide ? 660 : units[0].x;
@@ -115,7 +157,8 @@
       center: target,
       alt: 269,
     };
-    if (!plan || mode === "self") return result;
+    result.hero = turn(units, plan, n, options);
+    if (n < 0 || !plan || mode === "self") return result;
     const [a, b] = F.range(core, p.frames);
     const basis =
       options.hits ||
@@ -195,12 +238,13 @@
 
   function battle(c, sheet, p, n, override = "auto", options = {}) {
     const state = encounter(p, n, override, options);
-    const { plan, target, units, radius, beats, center, alt } = state,
+    const { target, units, radius, beats, center, alt, hero } = state,
+      plan = n < 0 ? null : state.plan,
       { core, mode, hit, launch } = plan || { hit: Infinity, launch: Infinity };
     const self = mode === "self",
       close = mode === "close",
       shot = mode === "shot",
-      ult = p.kind === "ultimate";
+      ult = n >= 0 && p.kind === "ultimate";
     const t = n / p.frames,
       pre = clip(n / Math.max(1, hit)),
       after = (n - hit) / Math.max(1, p.frames - hit),
@@ -211,7 +255,11 @@
     const dash = close
       ? clip((pre - 0.29) / 0.64) * (1 - clip((u - 0.33) / 0.58))
       : 0;
-    const x = 176 + dash * (target - 98 - 176);
+    const recent = hero.events.at(-1),
+      dt = recent ? n - recent.frame : Infinity;
+    const hurt = recent?.value < 0 && dt < 9,
+      healing = hero.auto && n >= -33 && n < 0;
+    const x = 176 + dash * (target - 98 - 176) - (hurt ? 26 * (1 - dt / 9) : 0);
     const y = 368,
       cy = 269;
     function glow(x, y, r, tone, alpha = 1) {
@@ -245,9 +293,9 @@
       c.lineTo(X, Y);
       c.stroke();
     }
-    function actor(i, x, lift = 0, alpha = 1) {
+    function actor(i, x, lift = 0, alpha = 1, boss = false) {
       const [a, b, w, h] = cells[i],
-        s = i < 8 ? 0.55 : 0.46;
+        s = i < 8 ? 0.55 : boss ? 0.64 : 0.46;
       c.save();
       c.globalAlpha = alpha;
       c.drawImage(
@@ -321,14 +369,53 @@
       ellipse(center, y, radius, 35, color + "bb", true);
     }
     for (const unit of units) {
-      const age = n - (unit.events.at(-1)?.frame ?? -99);
+      const age = unit.events.length ? n - unit.events.at(-1).frame : Infinity;
       const push = clip(1 - age / 6);
       ellipse(unit.x, y, 72, 9, "#060717b0");
+      const a = unit.age;
+      const moving = unit.walk > 0;
+      if (unit.boss) {
+        glow(unit.x, 255, 143, "#ff432b", 0.35);
+        for (const side of [-1, 1])
+          for (let j = 0; j < 3; j++) {
+            const h = unit.x + side * (78 + j * 10),
+              v = 168 + 24 * j + 6 * Math.cos(t * tau);
+            c.beginPath();
+            c.moveTo(unit.x, 295);
+            c.lineTo(h, v);
+            c.lineTo(h + side * 6, v + 50);
+            c.lineTo(unit.x, 336);
+            c.fillStyle = "#52152e";
+            c.fill();
+            c.lineWidth = 2;
+            c.strokeStyle = "#ff9961";
+            c.stroke();
+          }
+      }
       actor(
-        !unit.hp ? 11 : age <= 1 ? 10 : age <= 3 ? 11 : age <= 5 ? 9 : 8,
+        moving
+          ? a >= -3 && a <= 3
+            ? 9
+            : a < -8
+              ? 11
+              : 8
+          : !unit.hp
+            ? 11
+            : age <= 1
+              ? 10
+              : age <= 3
+                ? 11
+                : age <= 5
+                  ? 9
+                  : 8,
         unit.x + push * 17,
-        push * 10,
+        unit.boss && a >= -12 && a < 0
+          ? 32 * Math.sin((-a * Math.PI) / 12)
+          : moving
+            ? Math.abs(Math.sin(a * 0.56)) * 7
+            : push * 10,
         unit.hp ? 1 : 0.24,
+        unit.boss,
       );
     }
     if (plan) {
@@ -344,28 +431,33 @@
     if (close && dash > 0 && dash < 1)
       for (let i = 3; i > 0; i--)
         actor(5, x - i * 40 * (land ? -1 : 1), 7, 0.36 / i);
-    const pose =
-      !plan || u > 0.82
-        ? 0
-        : close
-          ? pre < 0.3
-            ? 4
-            : pre < 0.8
-              ? 5
-              : !land
-                ? 6
-                : u < 0.34
-                  ? 7
-                  : 5
-          : u > 0.55
-            ? 1
-            : land || n >= launch
-              ? 3
-              : pre < 0.21
-                ? 1
-                : 2;
+    const pose = hurt
+      ? 4
+      : healing
+        ? n < -23
+          ? 1
+          : 3
+        : !plan || u > 0.82
+          ? 0
+          : close
+            ? pre < 0.3
+              ? 4
+              : pre < 0.8
+                ? 5
+                : !land
+                  ? 6
+                  : u < 0.34
+                    ? 7
+                    : 5
+            : u > 0.55
+              ? 1
+              : land || n >= launch
+                ? 3
+                : pre < 0.21
+                  ? 1
+                  : 2;
     actor(pose, x, pose === 5 ? 10 : 0);
-    if (plan) {
+    if (plan && options.effects !== false) {
       const hand = x + (pose === 3 ? 84 : 43);
       if (n <= launch || self)
         glow(hand, cy, 38 + pre * 45, color, 0.89 * (1 - u));
@@ -466,6 +558,105 @@
       c.fillText(text, x, y);
       c.restore();
     }
+    if (hero.active) {
+      if (options.effects !== false) {
+        for (const unit of units) {
+          const age = unit.age;
+          if (unit.boss && age >= -20 && age < 9) {
+            const a = clip(1 + age / 20);
+            c.save();
+            c.globalAlpha = clip(1 - age / 9);
+            c.lineWidth = 3;
+            ellipse(176, 365, 128, 25, "#ff3d3560");
+            ellipse(176, 365, 128, 25, "#ffad58", true);
+            ellipse(176, 365, 128 * a, 25 * a, "#ffcd74", true);
+            if (age < 0) {
+              label("!", 298, 171, 46, "#ffbf67");
+              for (let j = 0; j < 3; j++)
+                line(80 + j * 95, 80, 80 + j * 95, 330, 2, "#ff523e66");
+            } else {
+              for (let j = 0; j < 3; j++) {
+                const bx = 86 + j * 90;
+                glow(bx, 300, 146, "#ff340b", 0.6);
+                for (const [w, col] of [
+                  [52, "#ff412c69"],
+                  [18, "#ff802b"],
+                  [5, "#ffedd0"],
+                ])
+                  line(bx, 79, bx, 355, w, col);
+              }
+            }
+            c.restore();
+          } else if (!unit.melee && !unit.boss && age >= -15 && age < 0) {
+            const q = 1 + age / 15,
+              px = unit.x - 54 + (230 - unit.x) * q,
+              py = 288 - 54 * Math.sin(q * Math.PI);
+            for (let i = 6; i >= 0; i--)
+              glow(px + i * 10, py, 24 - i * 2, "#ff4928", 1 - i / 8);
+            glow(px, py, 12, "#ffffbc");
+          } else if (unit.melee && age >= -3 && age <= 2) {
+            c.save();
+            c.strokeStyle = "#ffac57";
+            c.lineWidth = 6;
+            c.beginPath();
+            c.arc(271, 278, 73, 2 + age * 0.16, 4.35 + age * 0.16);
+            c.stroke();
+            c.restore();
+          }
+        }
+        if (hurt) {
+          c.save();
+          c.globalAlpha = 1 - dt / 9;
+          glow(186, 293, 84, "#ff493b", 0.85);
+          for (let j = 0; j < 12; j++) {
+            const a = (j * tau) / 12,
+              r = 25 + dt * 9;
+            line(
+              186 + r * Math.cos(a),
+              293 + r * Math.sin(a),
+              186 + (r + 20) * Math.cos(a),
+              293 + (r + 20) * Math.sin(a),
+              3,
+              "#ffe2a6",
+            );
+          }
+          c.restore();
+        }
+        if (healing) {
+          c.save();
+          c.translate(22, 113);
+          F.draw(c, healFX, (n + 33) / 33, 308);
+          c.restore();
+        }
+        if (recent?.value > 0 && dt < 20) {
+          for (let i = 0; i < 7; i++) {
+            const a = 87 + i * 31,
+              b = 350 - ((i * 57 + dt * 6) % 159);
+            glow(a, b, 22, "#23ffac", 0.6);
+            line(a - 6, b, a + 6, b, 4, "#87ffca");
+            line(a, b - 6, a, b + 6, 4, "#87ffca");
+          }
+        }
+      }
+      c.fillStyle = "#0a1027";
+      c.fillRect(26, 10, 276, 60);
+      c.fillStyle = "#071324";
+      c.fillRect(38, 45, 246, 18);
+      c.fillStyle = "#32e2cd";
+      c.fillRect(41, 48, (240 * hero.hp) / 1200, 12);
+      label("HP  " + hero.hp + " / 1200", 42, 37, 21, "#b6fff6", "left");
+      if (dt < 16) {
+        const plus = recent.value > 0;
+        label(
+          (plus ? "+" : "−") + Math.abs(recent.value),
+          177,
+          197 - dt * 4,
+          38,
+          plus ? "#68ffc0" : "#ff7968",
+        );
+      }
+    }
+
     if (plan && ult) {
       label("✦  U L T I M A T E", 48, 94, 22, "#ffdf89", "left");
       line(48, 106, 242, 106, 2, "#f5ba59");
@@ -499,7 +690,7 @@
     }
     for (const unit of units) {
       const a = unit.x,
-        age = n - (unit.events.at(-1)?.frame ?? -100);
+        age = unit.events.length ? n - unit.events.at(-1).frame : Infinity;
       if (age < 5) {
         c.save();
         c.globalAlpha = 1 - age / 5;
@@ -525,6 +716,8 @@
         }
         c.restore();
       }
+      c.save();
+      if (unit.boss) c.translate(0, -65);
       c.fillStyle = "#090a1a";
       c.fillRect(a - 72, 192, 144, 17);
       c.fillStyle = "#ffc779";
@@ -533,18 +726,21 @@
         195,
         (138 *
           (unit.hp + (unit.events.at(-1)?.damage || 0) * clip(1 - age / 6))) /
-          1000,
+          unit.max,
         11,
       );
       c.fillStyle = unit.hp <= 300 ? "#ff4343" : "#f66285";
-      c.fillRect(a - 69, 195, (138 * unit.hp) / 1000, 11);
+      c.fillRect(a - 69, 195, (138 * unit.hp) / unit.max, 11);
       label(
-        unit.hp ? unit.hp + " / 1000" : "K.O.",
+        unit.hp
+          ? (unit.boss ? "BOSS  " : "") + unit.hp + " / " + unit.max
+          : "K.O.",
         a,
         185,
         19,
-        unit.hp ? "#fff" : "#ffcb6c",
+        unit.hp && !unit.boss ? "#fff" : "#ffcb6c",
       );
+      c.restore();
       unit.events.slice(-3).forEach(({ frame, damage }, i, list) => {
         const dt = n - frame,
           rank = list.length - i - 1;
@@ -554,7 +750,9 @@
         label(
           "−" + damage,
           a + (rank % 2 ? -21 : 9),
-          154 - 6 * dt - 22 * rank,
+          (unit.boss ? 90 : 154) -
+            (unit.boss ? 3 : 6) * dt -
+            (unit.boss ? 15 : 22) * rank,
           rank ? 24 : dt < 2 ? 40 : 33,
           ult ? "#ffdf65" : "#ffffff",
         );
@@ -562,7 +760,7 @@
       });
     }
     c.restore();
-    return plan ? { ...plan, ...state } : null;
+    return state.plan ? { ...state.plan, ...state } : null;
   }
-  Object.assign(F, { cue, battle, encounter });
+  Object.assign(F, { cue, battle, encounter, opening });
 })(globalThis.Flare);
