@@ -256,3 +256,41 @@ test("all 100 genre projects match their downloadable source", () => {
     );
   }
 });
+import "./battle.js";
+test("Battle cues cover every motion and stay inside the active clip", () => {
+  for (const [m] of Flare.motions)
+    for (const kind of ["normal", "ultimate"]) {
+      const p = Flare.create(kind, m),
+        { core, hit, launch, mode } = Flare.cue(p);
+      const [a, b] = Flare.range(core, p.frames);
+      assert(a <= launch && launch <= hit && hit <= b, m);
+      if (Flare.family(m) === "self") assert.equal(mode, "self");
+    }
+  assert.equal(Flare.cue(recipe({ visible: false })), null);
+});
+test("Battle frames are seekable and leave exports intact", async () => {
+  const sheet = await loadImage("art/duel.png");
+  const canvas = createCanvas(960, 480),
+    ctx = canvas.getContext("2d");
+  for (const [m, mode] of Object.entries({
+    forward: "shot",
+    dash: "close",
+    meteor: "target",
+    healing: "self",
+    stone: "target",
+  })) {
+    const p = Flare.create("ultimate", m),
+      copy = structuredClone(p),
+      cue = Flare.cue(p);
+    assert.equal(cue.mode, mode);
+    assert.equal(Flare.cue(p, "self").mode, "self");
+    function frame(n) {
+      Flare.battle(ctx, sheet, p, n);
+      return canvas.toBuffer("image/png");
+    }
+    const hit = frame(cue.hit);
+    assert(!hit.equals(frame(0)));
+    assert(hit.equals(frame(cue.hit)));
+    assert.deepEqual(p, copy);
+  }
+});

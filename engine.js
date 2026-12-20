@@ -249,7 +249,9 @@
         b.width = b.height = side;
         buffers.set(c, b);
       }
-      const ctx = b.getContext("2d");
+      const ctx = b.getContext("2d", {
+        willReadFrequently: !!c.getContextAttributes?.().willReadFrequently,
+      });
       ctx.clearRect(0, 0, side, side);
       ctx.save();
       place(ctx, p, key, side);
@@ -564,7 +566,9 @@
       sprite.width = sprite.height = res;
       projectiles.set(c, sprite);
     }
-    const g = sprite.getContext("2d");
+    const g = sprite.getContext("2d", {
+      willReadFrequently: !!c.getContextAttributes?.().willReadFrequently,
+    });
     g.clearRect(0, 0, res, res);
     layer(g, { ...p, motion: "still", size: 94 }, t, res);
     c.save();

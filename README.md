@@ -1,8 +1,21 @@
-# SkillFlare · 1.2.0
+# SkillFlare · 1.3.0
 
 **Offline 2D spell effects editor · 3,000 procedural presets · Unity / Godot / Unreal Engine**
 
 [Download ZIP](https://github.com/aidoc9339-web/SkillFlare/releases/latest) · [엔진별 가져오기 / Engine imports](engines/README.md) · [English](#english) · [MIT](LICENSE)
+
+![Battle preview · 직선 발사, 돌진, 회복, 메테오](docs/battle.gif)
+
+## 전투 미리보기 · Battle preview
+
+ZIP 전체를 풀고 **index.html**을 여세요. **광역 · 마법 → 메테오 → 궁극기**를 선택한 뒤 **발동 프레임**으로 낙하 순간에 멈춰 보세요. 재생 속도를 0.25×로 바꾸면 시전부터 피격과 회복까지 천천히 볼 수 있습니다. **전투 미리보기**를 다시 누르면 효과만 편집할 수 있습니다.
+
+- 자동 판정은 첫 번째 활성 공격 또는 상태 레이어를 기준으로 합니다. 원거리, 근접, 대상 지정, 자기 강화를 직접 선택할 수도 있습니다. 경로와 다단 공격은 대표 시점 한 번으로 연출합니다. 충돌이나 피해량을 계산하지 않습니다.
+- **광휘 레이어 추가**는 일반 편집 레이어를 하나 사용합니다(최대 8개). 이 레이어는 JSON과 PNG에 저장됩니다. 전투 배경, 두 캐릭터, 연출용 섬광과 잔상은 저장되지 않습니다. 사용자가 추가한 PNG는 효과 단독 보기에서 확인하세요.
+
+Extract the full ZIP and open **index.html**. Choose **Area & magic → Meteor strike → Ultimate**, then **Impact frame**. Use 0.25× playback to inspect the cast and recoil. Toggle **Battle** to return to the isolated effect. Auto selects one illustrative impact per loop. Override with Ranged, Melee, Target or Self for custom paths. This preview does not simulate game physics. **Add flare layer** creates an editable, exportable layer. The arena and actors stay out of exports.
+
+Original actor sheet generated with OpenAI ImageGen for SkillFlare. See [design notes](docs/game-design.md).
 
 ![One animated example per genre](docs/genres.gif)
 

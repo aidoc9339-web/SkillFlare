@@ -208,11 +208,99 @@ function render(c, i, s, previewOnly = false) {
     }
   draw(c, p, i / p.frames, s);
 }
+const sheet = new Image();
+let fighting = false;
+function switchStage(on) {
+  if (on) globalThis.finishKeys?.();
+  fighting = on;
+  $("stage").classList.toggle("battling", on);
+  $("fight").setAttribute("aria-pressed", String(on));
+  for (const id of ["aim", "speed", "impact", "cue"]) $(id).hidden = !on;
+  preview();
+}
+sheet.onload = () => {
+  $("fight").disabled = false;
+  if (playing && !img && $("anim").hidden) switchStage(true);
+};
+sheet.onerror = () => {
+  $("fight").textContent = "art/duel.png ?";
+};
+sheet.src = "art/duel.png";
+$("fight").onclick = () => switchStage(!fighting);
+for (const id of ["keyMode", "grid"])
+  $(id).addEventListener("click", () => switchStage(false), true);
+$("aim").onchange = () => preview();
+$("impact").onclick = () => {
+  const cue = Flare.cue(p, $("aim").value);
+  if (cue) seek(cue.hit);
+};
+$("boost").onclick = () => {
+  if (p.layers.length >= 8) return;
+  const cue = Flare.cue(p),
+    l = cue?.core || current(),
+    at = Math.floor((100 * (cue?.hit || 0)) / p.frames);
+  const self = cue?.mode === "self";
+  p.layers.push(
+    track({
+      id: "star",
+      motion: self ? "guard" : "wave",
+      color: l.color,
+      tier: 4,
+      phase: "finish",
+      size: 97,
+      reach: 82,
+      particles: 74,
+      start: Math.max(0, at - 5),
+      end: 100,
+      opacity: 81,
+      x: cue?.mode === "shot" ? 78 : 0,
+      y: l.motion === "meteor" ? 55 : 0,
+      keys: [
+        { at: 0, scale: 55 },
+        { at: 410, turn: 45 },
+        { at: 1000, turn: 132, alpha: 0 },
+      ],
+    }),
+  );
+  active = p.layers.length - 1;
+  n = cue?.hit || 0;
+  setup();
+  play(true);
+};
 function preview() {
-  const c = $("view").getContext("2d");
-  c.clearRect(0, 0, 768, 768);
-  render(c, n, 768, true);
-  globalThis.drawKeys?.(c);
+  $("boost").disabled = p.layers.length >= 8 || !Flare.cue(p);
+  if (fighting) {
+    const cue = Flare.battle(
+      $("duel").getContext("2d"),
+      sheet,
+      p,
+      n,
+      $("aim").value,
+    );
+    $("impact").disabled = !cue;
+    $("cue").textContent = cue
+      ? $("aim").querySelector('[value="' + cue.mode + '"]').textContent +
+        "  ·  " +
+        (n < cue.launch
+          ? say("시전", "Cast")
+          : n < cue.hit
+            ? say("전개", "Release")
+            : n === cue.hit
+              ? cue.mode === "self"
+                ? say("강화", "Buff")
+                : say("명중", "Hit")
+              : say("여운", "Recovery")) +
+        "  /  " +
+        (cue.hit + 1) +
+        " F  ·  " +
+        say("전투 장면은 PNG에서 제외", "Stage excluded from PNG")
+      : say("표시할 레이어 없음", "No visible layers");
+  } else {
+    const c = $("view").getContext("2d");
+    c.clearRect(0, 0, 768, 768);
+    render(c, n, 768, true);
+    globalThis.drawKeys?.(c);
+  }
   $("count").textContent = n + 1 + " / " + p.frames;
   $("time").textContent = (n / p.fps).toFixed(2) + " s";
   $("seek").value = n;
@@ -732,10 +820,14 @@ $("export").onclick = () => {
     w = Math.min(6, ct),
     x = canvas(256 * w);
   x.height = 256 * Math.ceil(ct / w);
-  const c = x.getContext("2d");
+  const c = x.getContext("2d", { willReadFrequently: true });
   for (let i = 0; i < ct; i++) {
     const tile = canvas(256);
-    render(tile.getContext("2d"), one ? n : i, 256);
+    render(
+      tile.getContext("2d", { willReadFrequently: true }),
+      one ? n : i,
+      256,
+    );
     c.drawImage(tile, (i % w) * 256, Math.floor(i / w) * 256);
   }
   x.toBlob((b) => save(b, one ? "-" + n + ".png" : "-sheet.png"));
@@ -758,6 +850,7 @@ for (const key of ["load", "base"])
         if (file.type !== "image/png") throw Error("PNG only");
         const x = await createImageBitmap(file);
         img = x;
+        switchStage(false);
       }
       setup();
     } catch (err) {
@@ -770,9 +863,10 @@ $("remove").onclick = () => {
   update();
 };
 function tick(now) {
-  if (playing && now - last >= 1000 / p.fps) {
-    n = (n + Math.floor(((now - last) * p.fps) / 1000)) % p.frames;
-    last = now - ((now - last) % (1000 / p.fps));
+  const interval = 1000 / (p.fps * (fighting ? Number($("speed").value) : 1));
+  if (playing && now - last >= interval) {
+    n = (n + (fighting ? 1 : Math.floor((now - last) / interval))) % p.frames;
+    last = now - ((now - last) % interval);
     preview();
   }
   requestAnimationFrame(tick);

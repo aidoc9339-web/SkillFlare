@@ -862,6 +862,50 @@
         max-width: 46%;
       }
     }
+    #duel {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+    #stage.battling #duel {
+      display: block;
+    }
+    #stage.battling #view,
+    #stage.battling #target,
+    #stage.battling:before,
+    #stage.battling .foot {
+      display: none;
+    }
+    #combat {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #combat button,
+    #combat select {
+      font-size: 13px;
+      padding: 7px 9px;
+    }
+    #combat [aria-pressed="true"] {
+      background: #214355;
+      color: #8cffff;
+      border-color: #51cddd;
+    }
+    #combat #boost {
+      color: #ffda9c;
+      margin-left: auto;
+    }
+    #cue {
+      position: absolute;
+      bottom: 9px;
+      left: 16px;
+      color: #b7ebfc;
+      font-size: 12px;
+      background: #090b1bcc;
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
   </style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
@@ -870,7 +914,7 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.2</b>
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.3</b>
     <button id="examples" data-en="Genre examples">장르별 예제</button
     ><button id="library" data-en="✦  3,000 presets">✦ 프리셋 3,000</button
     ><button hidden id="restore" data-en="Previous project">이전 작업</button
@@ -913,6 +957,27 @@
         ><span id="kind"></span>
       </div>
       <div id="quick"></div>
+      <div class="row" id="combat">
+        <button id="fight" aria-pressed="false" disabled data-en="Battle">
+          전투 미리보기
+        </button>
+        <select hidden id="aim" aria-label="Battle mode">
+          <option value="auto" data-en="Auto">자동 판정</option>
+          <option value="shot" data-en="Ranged">원거리</option>
+          <option value="close" data-en="Melee">근접</option>
+          <option value="target" data-en="Target">대상 지정</option>
+          <option value="self" data-en="Self">자기 강화</option>
+        </select>
+        <select hidden id="speed" aria-label="Preview speed">
+          <option value="1">1×</option>
+          <option value=".5">0.5×</option>
+          <option value=".25">0.25×</option>
+        </select>
+        <button hidden id="impact" data-en="Impact frame">발동 프레임</button>
+        <button id="boost" data-en="✦ Add flare layer">
+          ✦ 광휘 레이어 추가
+        </button>
+      </div>
       <div id="anim" hidden>
         <div class="row">
           <button id="ink" data-en="Draw path">경로 그리기</button
@@ -942,6 +1007,8 @@
           data-en="Preview dummy · excluded from PNG"
           >연습 모형 · PNG 출력 제외</small
         ><canvas id="view" width="768" height="768"></canvas>
+        <canvas width="960" height="480" id="duel"></canvas
+        ><span id="cue" hidden></span>
         <div class="tag">
           <i></i> PREVIEW <span id="time" class="push"></span>
         </div>
@@ -1045,6 +1112,7 @@
   <script src="skills.js"></script>
   <script src="genres.js"></script>
   <script src="catalog.js"></script>
+  <script src="battle.js"></script>
   <script src="studio.js"></script>
   <script src="paths.js"></script>
 </html>
