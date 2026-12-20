@@ -219,7 +219,27 @@ for (const [btn, dir] of [
     p.layers.splice(active, 0, l);
     setup();
   };
+function fusionUI(l){
+ const {fusions,elements,motions}=Flare
+ const pair=fusions.find(f=>f[0]===l.fusion)
+ for(const [j,k] of ['a','b'].entries()){
+ const box=$(k)
+ box.replaceChildren(new Option(say('없음','None'),'-1'),...elements.map((e,i)=>new Option(e[en?2:1],i)))
+ box.value=pair?pair[3+j]:-1
+ box.onchange=()=>{
+ const [a,b]=[+$('a').value,+$('b').value].sort((x,y)=>x-y)
+ const f=fusions.find(x=>x[3]===a&&x[4]===b)
+ l.fusion=f?.[0]??'none'
+ $('mix').textContent=f?f[en?2:1]:say('두 속성 선택','Pick two')
+ update()
+ }
+ }
+ $('mix').textContent=pair?pair[en?2:1]:say('두 속성 선택','Pick two')
+ $('motion').replaceChildren(...motions.map(x=>new Option(x[en?2:1],x[0])))
+ $('motion').value=l.motion;$('motion').onchange=e=>{l.motion=e.target.value;update()}
+}
 function setup() {
+ fusionUI(current())
   const l = current();
   timeline();
   $("tiers").replaceChildren();

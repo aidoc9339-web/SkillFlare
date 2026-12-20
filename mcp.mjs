@@ -2,10 +2,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { render, all } from "./render.mjs";
-const server = new McpServer({ name: "skillflare", version: "0.2.0" });
+const server = new McpServer({ name: "skillflare", version: "0.3.0" });
 const number = (lo, hi) => z.number().int().min(lo).max(hi).optional();
 const id = z.enum(all.map((a) => a[0]));
 const extra = {
+ fusion:z.enum(['none',...Flare.fusions.map(x=>x[0])]).optional(),motion:z.enum(Flare.motions.map(x=>x[0])).optional(),
   tier: number(0, 5),
   end: number(1, 100),
   opacity: number(0, 100),

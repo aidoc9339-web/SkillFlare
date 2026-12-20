@@ -570,7 +570,8 @@
     .panel > .row {
       flex-wrap: wrap;
     }
-  </style>
+  .fusion{margin-top:9px;gap:5px}.fusion select{min-width:0;flex:1;padding:6px;font-size:12px}#mix{color:#80e7ff;font-size:12px;min-width:44%}#controls>div{margin:10px 0}
+</style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
       <path fill="#b9a2ff" d="M18 0 1 22l12-2-3 18 21-25-14 3z" />
@@ -578,7 +579,7 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO 0.2</b>
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 0.3</b>
     <button class="push" id="lang">EN</button
     ><label class="btn"
       ><span data-en="Open JSON">JSON 열기</span
@@ -653,7 +654,7 @@
         <b data-en="Layer properties">레이어 설정</b
         ><button class="push" id="reset" data-en="Reset">초기화</button>
       </div>
-      <div id="tiers"></div>
+      <div id="tiers"></div><div class="row fusion"><select id="a" aria-label="Element A"></select> + <select id="b" aria-label="Element B"></select></div><div class="row fusion"><b id="mix"></b><select id="motion" class="push" aria-label="Motion"></select></div>
       <hr />
       <div class="row">
         <span data-en="Color">색상</span><output class="push" id="hex"></output
