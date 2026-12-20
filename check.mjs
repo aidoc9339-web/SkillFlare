@@ -388,6 +388,7 @@ test("Boss preview renders each incoming attack and healing deterministically", 
   for (const n of [-77, -60, -49, -23, 0]) assert(!hit.equals(frame(n)));
   assert(hit.equals(frame(-40)));
 });
+import "./loadout.js";
 import "./arena.js";
 import "./arena-view.js";
 test("Live arena locks warning locations, allows a dodge, and damages only once", () => {
@@ -456,4 +457,78 @@ test("Movement can win a complete three-phase fight", async () => {
   assert.equal(s.result, "win");
   assert.equal(s.boss.hp, 0);
   assert(s.hero.hp > 0);
+});
+function trial(settings = {}, motion = "forward") {
+  const shot = Flare.equip(Flare.create("normal", motion, "fire"), {
+    damage: 50,
+    ...settings,
+  });
+  const s = Flare.arenaStart({ id: "nova" }, { f: shot });
+  s.next = Infinity;
+  for (const [i, e] of s.enemies.slice(1).entries())
+    Object.assign(e, { x: 400 + i * 115, y: s.hero.y, cast: Infinity });
+  s.aim = { x: 800, y: s.hero.y };
+  return s;
+}
+test("Collision checks the swept path, nearest intercept and real misses", () => {
+  assert.equal(
+    Flare.contact({ x: 0, y: 0, dx: 200, dy: 0 }, { x: 100, y: 0 }),
+    63 / 200,
+  );
+  const s = trial({ area: "single" });
+  [s.enemies[1], s.enemies[2]] = [s.enemies[2], s.enemies[1]];
+  for (let i = 0; i < 16; i++) Flare.arenaTick(s, { f: true });
+  assert.equal(s.stats.f.hits, 0);
+  Flare.arenaTick(s);
+  assert.equal(s.stats.f.damage, 50);
+  assert.deepEqual(
+    s.enemies.map((e) => e.hp),
+    [8000, 360, 310],
+  );
+  assert.equal(s.sparks[0].at, s.frame);
+  assert.equal(s.missiles.length, 0);
+  const miss = trial();
+  miss.aim = { x: 400, y: 105 };
+  Flare.arenaTick(miss, { f: true });
+  for (const e of miss.enemies.slice(1)) e.y = 214;
+
+  for (let i = 0; i < 120; i++) Flare.arenaTick(miss);
+  assert.equal(miss.stats.f.damage, 0);
+  assert.equal(miss.missiles.length, 0);
+});
+test("AoE checks positions at every pulse and single target stops at KO", () => {
+  const s = trial({ area: "small", hits: 3 });
+  for (let i = 1; i <= 18; i++) Flare.arenaTick(s, { f: true });
+  const [, a, b] = s.enemies;
+  assert.equal(a.hp, 310);
+  assert.equal(b.hp, 360);
+  a.y = 211;
+  b.x = 409;
+  for (let i = 0; i < 20; i++) Flare.arenaTick(s);
+  assert.equal(a.hp, 310);
+  assert.equal(b.hp, 260);
+  assert.deepEqual(s.stats.f, { hits: 3, damage: 150 });
+  const k = trial({ area: "single", hits: 8, damage: 200 });
+  for (let i = 0; i < 110; i++) Flare.arenaTick(k, { f: true });
+  assert.deepEqual(k.stats.f, { hits: 2, damage: 360 });
+});
+test("Independent cooldowns, snapshot integrity and fan overlap limit", () => {
+  const skill = Flare.create("ultimate", "fan", "nova");
+  const v = Flare.equip(skill, { area: "wide", hits: 2, damage: 25 });
+  const s = Flare.arenaStart(skill, { f: v, z: v, x: v, skill: v });
+  skill.layers[1].color = "#000000";
+  assert.notEqual(s.slots.f.core.color, skill.layers[1].color);
+  Flare.arenaTick(s, { skill: true, f: true });
+  Flare.arenaTick(s, { z: true, x: true });
+  assert.equal(s.cool.skill, 163);
+  assert.equal(s.cool.f, 163);
+  assert.equal(s.cool.z, 164);
+  assert.equal(s.cool.x, 164);
+  for (let i = 0; i < 120; i++) Flare.arenaTick(s);
+  for (const k of Flare.slotKeys) {
+    assert(s.stats[k].hits > 0);
+    assert(s.stats[k].hits <= 6);
+  }
+  assert.throws(() => Flare.equip(skill, { hits: 9 }));
+  assert.throws(() => Flare.equip(skill, { damage: -1 }));
 });

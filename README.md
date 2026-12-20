@@ -1,8 +1,23 @@
-# SkillFlare · 1.6.0
+# SkillFlare · 1.7.0
 
 **Offline 2D spell effects editor · 3,000 procedural presets · Unity / Godot / Unreal Engine**
 
 [Download ZIP](https://github.com/aidoc9339-web/SkillFlare/releases/latest) · [엔진별 가져오기 / Engine imports](engines/README.md) · [English](#english) · [MIT](LICENSE)
+
+## ✦ 스킬 장착 · Skill loadout
+
+![Projectile collisions, fan shots, area pulses and healing](docs/loadout.gif)
+
+1. **index.html → 스킬 장착**에서 현재 스킬의 이름, 발동 방식, 범위, 타수와 타격당 피해를 고른 뒤 Q·F·Z·X 중 한 칸에 장착하세요.
+2. 다른 스킬을 열어 반복하세요. **편집**은 저장한 사본을 열며 수정 후 **교체**해야 슬롯에 반영됩니다. Q를 비우면 현재 편집한 효과와 자동 설정을 사용합니다.
+3. **보스전 직접 플레이**에서 키 또는 화면 버튼으로 사용하세요. 전장을 클릭하거나 터치하면 위치가 고정됩니다. **자동 조준 복귀**로 해제하세요. P로 멈추면 공격별 명중 횟수와 누적 피해를 볼 수 있습니다.
+4. **장착 세트 저장**으로 네 슬롯을 함께 백업하세요. **세트 불러오기**는 기존 구성을 교체합니다. [예제 세트](examples/arena-loadout.json)는 직선탄, 부채꼴 전격, 회전 참격과 회복을 담았습니다. 브라우저 로컬 저장은 파일 경로나 설정에 따라 달라질 수 있습니다.
+
+**판정 규칙** · 원거리 스킬은 가까운 적을 향해 발사되며 처음 닿은 적에게 적중합니다. 부채꼴, 평행탄, 연속 발사와 자동 유도는 별도 궤적을 사용합니다. 그 외 원거리 효과는 직선탄으로 해석합니다. 편집기 애니메이션과 전투 궤적이 다를 수 있습니다. 근접은 시전자 위치, 대상 지정은 조준 지점 또는 보스의 시전 당시 위치에 적용됩니다. 단일 연타는 처음 맞은 대상을 추적합니다. 광역은 10프레임마다 위치를 다시 확인합니다. 한 시전에서 같은 적은 설정한 타수(1~8)를 넘겨 맞지 않습니다.
+
+Open **Equip skills** to snapshot the current project into Q, F, Z or X. Choose the casting mode, area, hits and damage per hit. Each slot has its own 2.7 second cooldown. Clear Q to use the current editor effect. **Edit** opens a copy, and **Replace** commits changes. Use **Save set** to back up the browser-local slots or **Load set** to replace them with [the example](examples/arena-loadout.json).
+
+Tap the battlefield to lock a point. Auto aim sends projectiles toward the nearest enemy. The first collision triggers damage, including fan, parallel, salvo and auto-seeking variants. Other ranged effects use straight flight. Melee centers on the caster. Targeted spells use the marked location or the boss's position at cast time. Single-target repeats follow the victim. Areas recheck enemy positions every 10 ticks at 60 Hz. Pause for per-slot hit and damage totals.
 
 ## ⚔ 보스전 직접 플레이 · Play boss fight
 
@@ -15,18 +30,18 @@ ZIP을 풀고 **index.html → ⚔ 보스전 직접 플레이**를 누르세요.
 | WASD / 방향키 | 이동 | Move |
 | Space | 이동 방향으로 회피, 약 0.33초 무적 | Dash with brief invulnerability |
 | J | 가장 가까운 적에게 연사 | Hold to attack the nearest enemy |
-| Q | 편집 중인 스킬 | Cast the editor effect |
+| Q / F / Z / X | 장착 스킬 | Equipped skills |
 | E | 체력 최대 400 회복 | Heal up to 400 HP |
 | R | 메테오 광역 공격 | Meteor ultimate |
 | P / Esc | 일시 정지 / 편집기로 돌아가기 | Pause / leave |
 
 - **1단계**는 지정 범위 강타와 3방향 화염탄을 사용합니다. **체력 70% 이하**에서는 세 곳을 동시에 폭격하고 5방향 화염탄과 가로 공격을 추가합니다. **35% 이하**에서는 십자 공격과 7방향 탄막을 사용하며 예고 시간이 짧아집니다.
-- Q는 전투를 열 때의 레이어와 키프레임을 재생합니다. 공격은 시전 시점의 보스 위치를 중심으로 한 번 판정합니다. 회복은 자신에게 적용하고 다른 자기 강화는 4초간 기본 공격을 강화합니다. 전투용 피해량과 재사용 시간은 별도 규칙을 따르며 미리보기의 타수·피해 설정은 적용하지 않습니다.
+- 자기 회복은 시전자에게 적용되며 다른 자기 강화는 4초간 기본 공격을 강화합니다.
 - 화면 버튼으로도 조작할 수 있습니다. 전투는 편집 내용을 변경하지 않으며 전투 로직은 엔진용 이펙트에 포함되지 않습니다.
 
 Extract the full ZIP, open **index.html** and click **Play boss fight**. Move the cyan foot marker clear of red warnings. Defeat the 8,000 HP Cinder King while two minions chase you. At 70% HP he adds triple strikes, five shots and lane attacks. At 35% he adds cross strikes and seven shots with shorter warnings. On-screen controls support touch.
 
-Q snapshots the current effect. Offensive skills resolve once around the boss position at cast time. Self skills heal or buff basic attacks for four seconds. The arena has its own cooldowns and damage rules, separate from preview settings. It leaves your project and engine exports unchanged.
+Self skills heal or buff basic attacks for four seconds. Arena settings are separate from engine exports.
 
 ## 자동 시연 · Scripted previews
 

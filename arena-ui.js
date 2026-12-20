@@ -14,6 +14,9 @@
     Space: "dash",
     KeyJ: "attack",
     KeyQ: "skill",
+    KeyF: "f",
+    KeyZ: "z",
+    KeyX: "x",
     KeyE: "heal",
     KeyR: "ult",
   };
@@ -35,7 +38,17 @@
   }
   function newRound() {
     reset();
-    s = Flare.arenaStart(p);
+    s = Flare.arenaStart(p, Flare.equipment.get());
+    for (const k of Flare.slotKeys) {
+      const btn = box.querySelector('[data-act="' + k + '"]'),
+        slot = s.slots[k];
+      btn.disabled = !slot;
+      btn.querySelector("span").textContent =
+        Flare.equipment.keyName(k) + " " + Flare.equipment.title(slot);
+      btn.title = btn.querySelector("span").textContent;
+      btn.style.borderColor = slot?.core.color || "";
+    }
+    $("aimAuto").textContent = say("자동 조준", "Auto aim");
     paused = false;
     acc = 0;
     lastTime = performance.now();
@@ -54,6 +67,22 @@
         (s.frame / 60).toFixed(1) +
         "s"
       : say("일시 정지", "Paused");
+    if (overlay) {
+      const list = document.createElement("small");
+      list.textContent = Object.entries(s.stats)
+        .filter(([, v]) => v.hits)
+        .map(
+          ([k, v]) =>
+            (k === "ult" ? "R" : Flare.equipment.keyName(k)) +
+            "  " +
+            v.hits +
+            " HIT · " +
+            v.damage +
+            " DMG",
+        )
+        .join("     /     ");
+      if (list.textContent) $("arenaMessage").append(list);
+    }
     $("pauseRound").disabled = !!done;
     $("pauseRound").textContent = paused
       ? say("계속", "Resume")
@@ -66,8 +95,8 @@
         (100 * wait) / Flare.cooldowns[k] + "%",
       );
       button.querySelector("small").textContent =
-        k === "skill" && !Flare.cue(s.p)
-          ? say("효과 없음", "Empty")
+        Flare.slotKeys.includes(k) && !s.slots[k]
+          ? "—"
           : wait
             ? (wait / 60).toFixed(1) + "s"
             : say("준비", "Ready");
@@ -105,6 +134,27 @@
     newRound();
     canvas.focus();
     request = requestAnimationFrame(loop);
+  };
+  canvas.onpointerdown = (e) => {
+    if (paused || s.result) return;
+    const r = canvas.getBoundingClientRect(),
+      scale = Math.min(r.width / 960, r.height / 540);
+    const x = (e.clientX - r.left - r.width / 2) / scale + 480,
+      y = (e.clientY - r.top - r.height / 2) / scale + 270;
+    if (x < 0 || x > 960 || y < 100 || y > 540) return;
+    const enemy = s.enemies.find(
+      (a) =>
+        a.hp &&
+        Math.abs(a.x - x) < (a.boss ? 62 : 35) &&
+        a.y - y >= 0 &&
+        a.y - y < (a.boss ? 150 : 80),
+    );
+    s.aim = enemy ? { x: enemy.x, y: enemy.y } : { x, y };
+    $("aimAuto").textContent = say("자동 조준 복귀", "Reset aim");
+  };
+  $("aimAuto").onclick = () => {
+    s.aim = null;
+    $("aimAuto").textContent = say("자동 조준", "Auto aim");
   };
   $("pauseRound").onclick = pause;
   $("retry").onclick = newRound;

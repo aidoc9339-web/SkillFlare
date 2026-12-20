@@ -28,3 +28,9 @@ A solo browser action encounter for VFX authors. The smallest loop is reading th
 - e6 (p. 95) informed a fixed 60 Hz simulation, short input buffering between ticks, cooldown labels and a foot marker. Keyboard and pointer controls share the same action map.
 - The first stationary rotation could win with healing. The revised 8,000 HP encounter uses 113, 92 and 75 ticks between boss attacks. A stationary test with the default nova, basic attack, meteor and heal lost with 1,120 boss HP left. Repeating the same actions while moving vertically won.
 - Automated Chrome input reached all three phases and victory in 18.1 simulated seconds. Checks covered pause, retry, touch movement and meteor, and returning to the unchanged editor. These are simulation and browser checks. No human playtest was performed.
+
+## Equipped spells and contact · 1.7
+
+Using genre2 (p. 319), e7 (p. 97), sp9 (p. 257) and q3 (p. 343), this version separates the initial point of aim from the actual contact point. A segment test chooses the first living enemy. Each cast tracks its own hit count and interval per enemy. Moving targets can leave or enter a pulse radius. A ground marker shows the chosen aim point.
+
+Node checks cover interception, misses, entry and exit, overlapping shots, cooldown independence and knockouts. In a 60 Hz sample of the example Q, damage, hurt pose and spark events aligned on frames 24, 34 and 44. SkillTimeline reported missing audio cues for all three hits. This sample measures simulation events, not display latency or sound. Browser automation exercised four slots, persistence, import rejection and touch controls. No human playtest was performed.

@@ -1,0 +1,157 @@
+{
+  "format": "SkillFlare-kit-1",
+  "slots": [
+    {
+      "p": {
+        "frames": 24,
+        "fps": 24,
+        "layers": [
+          {
+            "id": "nova",
+            "fusion": "none",
+            "motion": "forward",
+            "color": "#54daff",
+            "visible": true,
+            "blend": "lighter",
+            "size": 82,
+            "power": 78,
+            "particles": 56,
+            "start": 0,
+            "end": 100,
+            "angle": 0,
+            "tier": 0,
+            "opacity": 100,
+            "x": 0,
+            "y": 0,
+            "heading": 0,
+            "reach": 90,
+            "shots": 8,
+            "spread": 80,
+            "trail": 64,
+            "phase": "attack"
+          }
+        ],
+        "kind": "normal"
+      },
+      "area": "single",
+      "hits": 3,
+      "damage": 75,
+      "mode": "auto",
+      "name": ""
+    },
+    {
+      "p": {
+        "frames": 24,
+        "fps": 24,
+        "layers": [
+          {
+            "id": "bolt",
+            "fusion": "none",
+            "motion": "fan",
+            "color": "#859eff",
+            "visible": true,
+            "blend": "lighter",
+            "size": 82,
+            "power": 78,
+            "particles": 56,
+            "start": 0,
+            "end": 100,
+            "angle": 0,
+            "tier": 0,
+            "opacity": 100,
+            "x": 0,
+            "y": 0,
+            "heading": 0,
+            "reach": 90,
+            "shots": 5,
+            "spread": 80,
+            "trail": 64,
+            "phase": "attack"
+          }
+        ],
+        "kind": "normal"
+      },
+      "area": "small",
+      "hits": 4,
+      "damage": 50,
+      "mode": "auto",
+      "name": ""
+    },
+    {
+      "p": {
+        "frames": 24,
+        "fps": 24,
+        "layers": [
+          {
+            "id": "slash",
+            "fusion": "none",
+            "motion": "spin",
+            "color": "#ac82ff",
+            "visible": true,
+            "blend": "lighter",
+            "size": 82,
+            "power": 78,
+            "particles": 56,
+            "start": 0,
+            "end": 100,
+            "angle": 0,
+            "tier": 0,
+            "opacity": 100,
+            "x": 0,
+            "y": 0,
+            "heading": 0,
+            "reach": 90,
+            "shots": 8,
+            "spread": 80,
+            "trail": 64,
+            "phase": "attack"
+          }
+        ],
+        "kind": "normal"
+      },
+      "area": "wide",
+      "hits": 5,
+      "damage": 60,
+      "mode": "auto",
+      "name": ""
+    },
+    {
+      "p": {
+        "frames": 40,
+        "fps": 24,
+        "layers": [
+          {
+            "id": "heal",
+            "fusion": "none",
+            "motion": "healing",
+            "color": "#53ffac",
+            "visible": true,
+            "blend": "lighter",
+            "size": 94,
+            "power": 78,
+            "particles": 56,
+            "start": 0,
+            "end": 100,
+            "angle": 0,
+            "tier": 0,
+            "opacity": 100,
+            "x": 0,
+            "y": 0,
+            "heading": 0,
+            "reach": 90,
+            "shots": 8,
+            "spread": 80,
+            "trail": 64,
+            "phase": "state"
+          }
+        ],
+        "kind": "normal"
+      },
+      "area": "auto",
+      "hits": 1,
+      "damage": 400,
+      "mode": "auto",
+      "name": ""
+    }
+  ]
+}

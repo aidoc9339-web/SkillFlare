@@ -1090,6 +1090,117 @@
         font-size: 10px;
       }
     }
+    #kit {
+      box-sizing: border-box;
+      width: min(620px, 96vw);
+      max-height: 94dvh;
+      background: #101523;
+      color: #e1e9ff;
+      border: 1px solid #4a5169;
+      border-radius: 18px;
+      padding: 18px;
+    }
+    #kit::backdrop {
+      background: #070815db;
+    }
+    #kit p {
+      color: #bac6e5;
+      font-size: 14px;
+    }
+    #kitControls,
+    #kit .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    #kitControls > * {
+      padding: 8px;
+      max-width: 100%;
+      min-width: 0;
+    }
+    #kitRows article {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 9px 0;
+      background: #1c2437;
+      border-radius: 12px;
+      padding: 11px;
+    }
+    #kitRows strong {
+      color: #7aebff;
+      font-size: 19px;
+    }
+    #kitRows div {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    #kitRows small {
+      display: block;
+      margin-top: 5px;
+    }
+    #kitRows button,
+    #kit .row button {
+      padding: 7px 9px;
+    }
+    #kitStatus {
+      display: block;
+      margin-top: 10px;
+      color: #91fed2;
+    }
+    #equipOpen {
+      color: #91fed2;
+    }
+    #field {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #arena .pad [data-act] {
+      padding: 6px 2px;
+    }
+    #arena .pad [data-act] span {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 800px) {
+      #arena .pad {
+        display: grid;
+        grid-template-columns: auto repeat(4, minmax(0, 1fr));
+      }
+      #arena .pad nav {
+        grid-row: span 2;
+      }
+      #arena .pad [data-act] {
+        padding: 4px 1px;
+      }
+      #arena .pad small {
+        margin-top: 1px;
+      }
+      #arena .row {
+        gap: 3px;
+      }
+    }
+    #arenaMessage:not([hidden]) {
+      align-content: center;
+      gap: 14px;
+      text-align: center;
+    }
+    #arenaMessage small {
+      font-size: clamp(11px, 1.4vw, 16px);
+      color: #a3fff1;
+      white-space: pre-wrap;
+      line-height: 1.7;
+    }
+    #kitControls input {
+      color: white;
+      border: 1px solid #47526c;
+      background: #162037;
+      border-radius: 8px;
+    }
   </style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
@@ -1098,7 +1209,7 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.6</b>
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.7</b>
     <button id="examples" data-en="Genre examples">장르별 예제</button
     ><button id="library" data-en="✦  3,000 presets">✦ 프리셋 3,000</button
     ><button hidden id="restore" data-en="Previous project">이전 작업</button
@@ -1145,6 +1256,7 @@
         <button id="enterArena" data-en="⚔ Play boss fight">
           ⚔ 보스전 직접 플레이
         </button>
+        <button id="equipOpen" data-en="✦ Equip skills">✦ 스킬 장착</button>
         <button id="fight" aria-pressed="false" disabled data-en="Battle">
           전투 미리보기
         </button>
@@ -1357,10 +1469,38 @@
   <script src="genres.js"></script>
   <script src="catalog.js"></script>
   <script src="battle.js"></script>
+  <dialog id="kit">
+    <div class="row">
+      <b data-en="Equip current skill">현재 스킬 장착</b
+      ><button id="kitClose" class="push" data-en="Done ×">완료 ×</button>
+    </div>
+    <p id="sourceSkill"></p>
+    <div id="kitControls">
+      <input id="slotName" maxlength="20" aria-label="Skill name" /><select
+        id="kitMode"
+        aria-label="Skill type"
+      ></select
+      ><select id="kitArea" aria-label="Area"></select
+      ><select id="kitHits" aria-label="Hits"></select
+      ><select id="kitDmg" aria-label="Damage"></select>
+    </div>
+    <p data-en="Equip saves a copy. Clear Q to use the current editor effect.">
+      장착하면 현재 스킬의 사본이 저장됩니다. Q를 해제하면 편집 중인 스킬을
+      사용합니다.
+    </p>
+    <div id="kitRows"></div>
+    <div class="row">
+      <button id="kitSave" data-en="Save set">장착 세트 저장</button
+      ><button id="kitLoad" data-en="Load set">세트 불러오기</button
+      ><input hidden type="file" accept=".json" id="kitFile" />
+    </div>
+    <small role="status" id="kitStatus"></small>
+  </dialog>
   <dialog id="arena" aria-label="Boss arena">
     <div class="row">
       <b data-en="Cinder King · Boss arena">잿불 군주 · 보스전</b
-      ><button class="push" id="pauseRound">정지</button
+      ><button id="aimAuto" class="push" data-en="Auto aim">자동 조준</button
+      ><button id="pauseRound">정지</button
       ><button id="retry" data-en="Retry">다시 도전</button
       ><button id="leaveArena" data-en="Editor ×">편집기로 ×</button>
     </div>
@@ -1381,6 +1521,9 @@
         <span data-en="J Strike">J 공격</span><small></small></button
       ><button data-act="skill">
         <span data-en="Q Skill">Q 내 스킬</span><small></small></button
+      ><button data-act="f"><span>F</span><small></small></button
+      ><button data-act="z"><span>Z</span><small></small></button
+      ><button data-act="x"><span>X</span><small></small></button
       ><button data-act="heal">
         <span data-en="E Heal">E 힐</span><small></small></button
       ><button data-act="ult">
@@ -1389,14 +1532,16 @@
     </div>
     <small
       class="help"
-      data-en="WASD / arrows to move · Hold J to attack · Q uses your effect · P pauses. Leave the red zones and defeat the boss."
-      >WASD / 방향키 이동 · J 길게 눌러 연사 · Q 편집한 효과 사용 · P 일시 정지
-      · 붉은 범위를 피해 보스를 처치하세요.</small
+      data-en="WASD / arrows to move · Hold J to attack · Q/F/Z/X skills · Tap ground to aim · P pauses. Leave the red zones and defeat the boss."
+      >WASD / 방향키 이동 · J 길게 눌러 연사 · Q/F/Z/X 장착 스킬 · 바닥 터치로
+      조준 · P 일시 정지 · 붉은 범위를 피해 보스를 처치하세요.</small
     >
   </dialog>
+  <script src="loadout.js"></script>
   <script src="arena.js"></script>
   <script src="arena-view.js"></script>
   <script src="studio.js"></script>
   <script src="paths.js"></script>
+  <script src="equipment.js"></script>
   <script src="arena-ui.js"></script>
 </html>

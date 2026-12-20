@@ -213,6 +213,35 @@
       .filter((e) => e.hp)
       .sort((a, b) => a.y - b.y))
       actor(e);
+    if (s.aim) {
+      const { x, y } = s.aim;
+      ring(x, y, 18, 18, "#76ffe9");
+      line(x - 24, y, x + 24, y, 2, "#76ffe9");
+      line(x, y - 24, x, y + 24, 2, "#76ffe9");
+    }
+    for (const a of s.pulses) {
+      const r = a.cast.slot.radius;
+      if (!r) continue;
+      const col = a.cast.slot.core.color;
+      ring(a.x, a.y, r, r, col + "18", true);
+      ring(a.x, a.y, r, r, col + "bc");
+      const k = (((t - a.at) % 10) + 1) / 10;
+      ring(a.x, a.y, r * k, r * k, col + "7a");
+    }
+    for (const q of s.missiles) {
+      if (q.at > t) continue;
+      const slot = q.cast.slot,
+        col = slot.core.color;
+      const y = q.y - 45;
+      line(q.x - 6 * q.dx, y - 6 * q.dy, q.x, y, 10, col + "88");
+      line(q.x - 4 * q.dx, y - 4 * q.dy, q.x, y, 3, "#ebffff");
+      light(q.x, y, 34, col);
+      ring(q.x, q.y, 8, 4, col, true);
+      c.save();
+      c.translate(q.x - 33, y - 33);
+      F.draw(c, slot.orb, 0.15 + ((t - q.at) % 30) / 45, 66);
+      c.restore();
+    }
     for (const f of s.fx) {
       const side = f.self ? 213 : f.kind === "ult" ? 387 : 264;
       c.save();
@@ -228,6 +257,29 @@
           f.self ? "#67ffb9" : "#ffd282",
         );
     }
+    for (const spark of s.sparks) {
+      const age = t - spark.at;
+      c.save();
+      c.globalAlpha = 1 - age / 12;
+      light(spark.x, spark.y - 45, 46, spark.color);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * pi) / 8 + 0.14 * age,
+          dx = Math.cos(a),
+          dy = Math.sin(a),
+          r = 11 + age * 4;
+        line(
+          spark.x + dx * r,
+          spark.y - 45 + dy * r,
+          spark.x + dx * (r + 19),
+          spark.y - 45 + dy * (r + 19),
+          3,
+          "#fff6c5",
+        );
+      }
+      c.restore();
+    }
+    if (s.combo && t - s.lastHit < 90)
+      text(s.combo + " HIT", 32, 111, 25, "#ffda8a", "left");
     for (const q of s.shots) {
       const y = q.y - 23,
         col = q.target ? "#52deff" : "#ff5130";

@@ -2,9 +2,23 @@
 (function (F) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const cd = { dash: 90, attack: 26, skill: 162, heal: 480, ult: 600 };
-  function start(project) {
+  const cd = {
+    dash: 90,
+    attack: 26,
+    skill: 162,
+    f: 162,
+    z: 162,
+    x: 162,
+    heal: 480,
+    ult: 600,
+  };
+  function start(project, loadout = {}) {
     const p = F.recipe(project);
+    const slots = {};
+    for (const k of F.slotKeys) {
+      const entry = loadout[k] || (k === "skill" && F.cue(p) ? { p } : null);
+      if (entry) slots[k] = F.buildSlot(F.equip(entry.p, entry));
+    }
     const hero = {
       x: 176,
       y: 365,
@@ -18,6 +32,16 @@
     const boss = { x: 790, y: 330, hp: 8000, max: 8000, boss: true };
     return {
       p,
+      slots,
+      aim: null,
+      missiles: [],
+      pulses: [],
+      sparks: [],
+      combo: 0,
+      lastHit: -100,
+      stats: Object.fromEntries(
+        [...F.slotKeys, "ult"].map((k) => [k, { hits: 0, damage: 0 }]),
+      ),
       hero,
       boss,
       enemies: [
@@ -29,7 +53,7 @@
       phase: 1,
       next: 46,
       pattern: 0,
-      cool: { attack: 0, dash: 0, skill: 0, heal: 0, ult: 0 },
+      cool: { attack: 0, dash: 0, skill: 0, f: 0, z: 0, x: 0, heal: 0, ult: 0 },
       areas: [],
       shots: [],
       fx: [],
@@ -121,16 +145,24 @@
         h.cast = t + 11;
         s.cool.attack = t + cd.attack;
       }
-      if (input.skill && t >= s.cool.skill && F.cue(s.p)) {
-        cast(s.p, "skill", s.p.kind === "ultimate" ? 530 : 410, 55);
-        s.cool.skill = t + cd.skill;
-      }
+      for (const k of F.slotKeys)
+        if (input[k] && t >= s.cool[k] && s.slots[k]) {
+          F.castSlot(s, k);
+          s.cool[k] = t + cd[k];
+        }
       if (input.heal && t >= s.cool.heal && h.hp < h.max) {
         cast(F.create("normal", "healing", "heal"), "heal", 400, 46);
         s.cool.heal = t + cd.heal;
       }
       if (input.ult && t >= s.cool.ult) {
-        cast(F.create("ultimate", "meteor", "fire"), "ult", 960, 68);
+        s.slots.ult ??= F.buildSlot(
+          F.equip(F.create("ultimate", "meteor", "fire"), {
+            area: "wide",
+            damage: 192,
+            hits: 5,
+          }),
+        );
+        F.castSlot(s, "ult");
         s.cool.ult = t + cd.ult;
       }
     }
@@ -140,17 +172,16 @@
         f.x = h.x;
         f.y = h.y;
       }
-      if (t !== f.hit) continue;
+      if (t !== f.hit || (!f.self && !f.cast)) continue;
       if (f.self) {
         if (f.healing) heal(f.value);
         else {
           h.buff = t + 240;
           float(h, "POWER", "#a4f7ff");
         }
-      } else
-        for (const e of s.enemies)
-          if (dist(e, f) < (f.kind === "ult" ? 225 : 145)) hurt(e, f.value);
+      } else s.pulses.push({ cast: f.cast, x: f.x, y: f.y, at: t });
     }
+    F.advance(s, hurt);
     s.shots = s.shots.filter((q) => {
       if (q.target) {
         const d = dist(q, q.target);
