@@ -46,6 +46,10 @@ test("real stdio MCP round trip", async () => {
     new StdioClientTransport({ command: process.execPath, args: ["mcp.mjs"] }),
   );
   try {
+    const options=await client.callTool({name:'skillflare_options',arguments:{}})
+ assert.equal(JSON.parse(options.content[0].text).fusions.length,10)
+ const change=await client.callTool({name:'skillflare_enhance',arguments:{project:{layers:[{id:'nova'},{id:'bolt'}]},index:1,changes:{tier:3,fusion:'rift'}}})
+ assert.equal(JSON.parse(change.content[0].text).layers[1].fusion,'rift')
     const result = await client.callTool({
       name: "skillflare_preview",
       arguments: { id: "blade", color: "#ff0055", frame: 3 },

@@ -627,5 +627,11 @@ case 'arc':c.translate(260*t-130,75-180*Math.sin(t*Math.PI));break
     }
     c.restore();
   }
-  root.Flare = { all, recipe, draw, tiers, track, range,elements,fusions,motions };
+function enhance(input,index,changes){
+ const p=recipe(input)
+ if(!Number.isInteger(index)||!p.layers[index])throw Error("Layer index out of range")
+ p.layers[index]=track({...p.layers[index],...changes})
+ return p
+}
+  root.Flare = { all, recipe, draw, tiers, track, range,enhance,elements,fusions,motions };
 })(globalThis);

@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { render, all } from "./render.mjs";
-const server = new McpServer({ name: "skillflare", version: "0.3.0" });
+const server = new McpServer({ name: "skillflare", version: "0.4.0" });
 const number = (lo, hi) => z.number().int().min(lo).max(hi).optional();
 const id = z.enum(all.map((a) => a[0]));
 const extra = {
@@ -71,4 +71,7 @@ server.registerTool(
     };
   },
 );
+const text=data=>({content:[{type:'text',text:JSON.stringify(data)}]})
+server.registerTool('skillflare_options',{description:'List available effect IDs, fusions, ranks and motions in Korean and English.',inputSchema:{},annotations:{readOnlyHint:true,openWorldHint:false}},()=>text({effects:all,fusions:Flare.fusions,ranks:Flare.tiers,motions:Flare.motions}))
+server.registerTool('skillflare_enhance',{description:'Modify one zero-based layer and return the new project without writing files.',inputSchema:{project:z.object({layers:z.array(layer).min(1).max(8),fps:number(6,48),frames:number(8,48)}),index:z.number().int().min(0).max(7),changes:layer.partial()},annotations:{readOnlyHint:true,openWorldHint:false}},({project,index,changes})=>text(Flare.enhance(project,index,changes)))
 await server.connect(new StdioServerTransport());

@@ -1,6 +1,6 @@
 {
   "name": "skillflare",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local 2D combat VFX studio for people and agents",
   "scripts": {
     "test": "node --test check.mjs",
