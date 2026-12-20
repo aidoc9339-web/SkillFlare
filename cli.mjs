@@ -1,3 +1,4 @@
+import {adapters} from './engines/export.mjs'
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { render, all, recipe } from "./render.mjs";
@@ -29,6 +30,7 @@ else if (cmd === "render" && arg && dir) {
     ["atlas.json", JSON.stringify(manifest, null, 2)],
   ])
     writeFileSync(join(dir, name), data, { flag: "wx" });
+  adapters(dir,manifest)
   console.log(resolve(dir));
 } else {
   console.log(
