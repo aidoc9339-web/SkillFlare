@@ -813,6 +813,55 @@
         flex-basis: 43%;
       }
     }
+    #examples,
+    #browse .picked {
+      background: #243f42;
+      border-color: #43776e;
+      color: #a2ffdb;
+    }
+    #browse {
+      margin: 6px 0 12px;
+    }
+    #browse button {
+      padding: 6px 10px;
+    }
+    #filters select {
+      max-width: 155px;
+    }
+    #cards em {
+      display: block;
+      color: #98b7d0;
+      font-size: 11px;
+      font-style: normal;
+      margin-bottom: 3px;
+    }
+    #catalog {
+      max-height: 93vh;
+    }
+    #catalog.examples #element,
+    #catalog.examples #shape,
+    #catalog.examples #path {
+      display: none;
+    }
+    @media (max-width: 1160px) {
+      header {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 10px;
+        gap: 6px;
+      }
+      #filters select {
+        max-width: 130px;
+      }
+    }
+    @media (max-width: 600px) {
+      #browse small {
+        display: none;
+      }
+      #filters select {
+        max-width: 46%;
+      }
+    }
   </style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
@@ -821,8 +870,9 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.1</b>
-    <button id="library" data-en="✦  2,000 presets">✦ 프리셋 2,000</button
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.2</b>
+    <button id="examples" data-en="Genre examples">장르별 예제</button
+    ><button id="library" data-en="✦  3,000 presets">✦ 프리셋 3,000</button
     ><button hidden id="restore" data-en="Previous project">이전 작업</button
     ><button class="push" id="lang">EN</button
     ><label class="btn"
@@ -971,12 +1021,18 @@
       ><button class="push" id="close" aria-label="Close">✕</button>
     </div>
     <div class="row" id="filters">
-      <input type="search" id="query" aria-label="Search" /><select
+      <select id="genre" aria-label="Genre"></select
+      ><input type="search" id="query" aria-label="Search" /><select
         id="shape"
         aria-label="Shape"
       ></select
       ><select id="element" aria-label="Fusion"></select
       ><select id="path" aria-label="Motion"></select>
+    </div>
+    <div class="row" id="browse">
+      <button id="unique" data-en="100 genre examples">장르별 예제 100</button
+      ><button id="every" data-en="All presets">전체 프리셋</button
+      ><small class="push" data-en="Hover to play">마우스를 올려 재생</small>
     </div>
     <div id="cards"></div>
     <div class="row">
@@ -987,6 +1043,7 @@
     </div>
   </dialog>
   <script src="skills.js"></script>
+  <script src="genres.js"></script>
   <script src="catalog.js"></script>
   <script src="studio.js"></script>
   <script src="paths.js"></script>

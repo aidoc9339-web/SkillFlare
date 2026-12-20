@@ -1,8 +1,26 @@
-# SkillFlare · 1.1.0
+# SkillFlare · 1.2.0
 
-**Offline 2D spell effects editor · 2,000 procedural presets · Unity / Godot / Unreal Engine**
+**Offline 2D spell effects editor · 3,000 procedural presets · Unity / Godot / Unreal Engine**
 
 [Download ZIP](https://github.com/aidoc9339-web/SkillFlare/releases/latest) · [엔진별 가져오기 / Engine imports](engines/README.md) · [English](#english) · [MIT](LICENSE)
+
+![One animated example per genre](docs/genres.gif)
+
+## 장르별 예제 100개 · 100 genre projects
+
+**index.html → 장르별 예제**에서 장르를 고른 뒤 카드 위에 마우스를 올려 보세요. 카드를 누르면 예고·본 동작·마무리 레이어가 열립니다. 타임라인 막대를 끌어서 발동 시점을 조절하세요. 일반기나 궁극기로 재구성하기 전에는 JSON을 저장해 두세요.
+
+[전체 제작 예제와 편집 팁](examples/README.md) · [100개 한눈에 보기](docs/collection.png) · [도감 화면](docs/genre-picker.png)
+
+| 장르 | 시작하기 좋은 예제 |
+|---|---|
+| 소환 RPG · MOBA · 무협 · 대전 격투 | [용의 승천](examples/summon/wyrm.json) · [갈고리 견인](examples/arena/hook.json) · [어검진](examples/martial/swords.json) · [반격](examples/fighter/counter.json) |
+| 타워 디펜스 · 전술 전략 · SF 슈터 · 탄막 슈팅 | [자동 포탑](examples/defense/turret.json) · [격자 폭격](examples/tactics/gridstrike.json) · [드론 편대](examples/scifi/drone.json) · [장미 탄막](examples/bullet/rosette.json) |
+| 로그라이크 · 덱빌딩 · 퍼즐 · 리듬 | [유물 재조합](examples/rogue/reroll.json) · [카드 융합](examples/cards/combine.json) · [연쇄 소거](examples/puzzle/cascade.json) · [화음](examples/rhythm/chord.json) |
+| 레이싱 · 스포츠 · 플랫포머 · 생존 제작 | [드리프트](examples/racing/drift.json) · [감아차기](examples/sports/curveball.json) · [이단 점프](examples/platform/jump.json) · [단조](examples/survival/forge.json) |
+| 농장 생활 · 공포 잠입 · 원소 마법 · 협동 레이드 | [새싹 성장](examples/cozy/sprout.json) · [감시 시야](examples/horror/vision.json) · [회오리](examples/nature/tornado.json) · [안전 구역](examples/raid/safespot.json) |
+
+Open **Genre examples** to browse 20 genres. Hover a card and click to edit a three-layer timeline. Each [example](examples/README.md) includes a cue, action and response. The library has 3,000 combination presets. The 100 genre projects are included in that count.
 
 ![Projectile, meteor and area effects](docs/motion.gif)
 
@@ -29,11 +47,11 @@
 
 ## 도감
 
-압축을 풀고 **index.html**을 열면 바로 편집할 수 있습니다. **프리셋 2,000**에서 이름, 속성 또는 코드를 검색하세요. 예를 들어 **뇌염**을 검색하고 **월광 참격**과 **공전**을 고르세요. 프리셋을 선택하면 기존 작업은 한 번만 복원할 수 있으므로 중요한 설정은 먼저 JSON으로 저장하세요.
+압축을 풀고 **index.html**을 열면 바로 편집할 수 있습니다. **프리셋 3,000**에서 이름, 속성 또는 코드를 검색하세요. 예를 들어 **뇌염**을 검색하고 **월광 참격**과 **공전**을 고르세요. 프리셋을 선택하면 기존 작업은 한 번만 복원할 수 있으므로 중요한 설정은 먼저 JSON으로 저장하세요.
 
 ![Skill library](docs/library.png)
 
-10개 기본 효과에 10개 속성 조합과 20개 이동 방식을 적용해 **2,000개 조합 프리셋**을 만듭니다. 기존 SF0001–SF1000은 유지했습니다. SF1001–SF2000은 발사형 및 광역 동작입니다. 별도의 제작 메뉴는 42개 동작을 지원합니다. 색상과 강화 등급은 개수에 포함하지 않습니다.
+기존 SF0001–SF2000을 유지하고 SF2001–SF3000을 추가했습니다. 새 동작 100개에 각각 기본 효과와 속성을 조합한 10개 버전이 있습니다. 대표 예제 100개는 이 중 첫 번째 조합입니다. 제작 메뉴는 기존 42개와 새 100개를 합쳐 142개 동작을 지원합니다. 색상과 강화 등급은 개수에 포함하지 않습니다.
 
 [6단계 강화 비교](docs/ranks.gif) · [기본 효과 10종](docs/effects.gif) · [신화 등급 예제](mythic.json) · [v0.1 호환 예제](example.json)
 
@@ -69,6 +87,9 @@ Node.js 22 이상을 사용하세요. ZIP으로 받았다면 프로젝트 폴더
 npm ci --ignore-scripts
 npm test
 node cli.mjs list
+node cli.mjs genres
+node cli.mjs example wyrm sky.json
+node cli.mjs render SF2041 SkySerpent
 node cli.mjs create ultimate meteor impact.json fire
 node cli.mjs render impact.json MeteorDemo
 node cli.mjs search plasma
@@ -88,13 +109,13 @@ node cli.mjs render heal out-heal
 {"command":"node","args":["C:/Projects/SkillFlare/mcp.mjs"]}
 ```
 
-node cli.mjs config 명령으로 현재 설치 위치에 맞는 JSON과 TOML 설정 예시를 출력하세요. 서버는 파일을 쓰지 않는 다섯 가지 도구를 제공합니다. skillflare_create로 일반기와 궁극기를 만들고, skillflare_search로 코드를 검색하고, skillflare_options로 선택지를 확인하고, skillflare_enhance로 한 레이어를 변경하고, skillflare_preview로 미리 볼 수 있습니다. 예를 들어 `{"id":"nova","frame":10}`은 0부터 세는 11번째 프레임 PNG와 설정을 반환합니다. 전체 시트 저장은 CLI를 사용하세요. 서버 자동 등록이나 계정 연결은 수행하지 않습니다.
+node cli.mjs config 명령으로 현재 설치 위치에 맞는 JSON과 TOML 설정 예시를 출력하세요. 서버는 파일을 쓰지 않는 여섯 가지 도구를 제공합니다. skillflare_genre로 장르 목록과 예제 설정을 불러오세요. skillflare_create로 일반기와 궁극기를 만들고, skillflare_search로 코드를 검색하고, skillflare_options로 선택지를 확인하고, skillflare_enhance로 한 레이어를 변경하고, skillflare_preview로 미리 볼 수 있습니다. 예를 들어 `{"id":"nova","frame":10}`은 0부터 세는 11번째 프레임 PNG와 설정을 반환합니다. 전체 시트 저장은 CLI를 사용하세요. 서버 자동 등록이나 계정 연결은 수행하지 않습니다.
 
 ## English
 
-Choose a family and pattern above the stage, then **Basic** for one layer or **Ultimate** for five. The builder includes 42 patterns across projectiles, area magic, melee, self buffs and ailments. The preview dummy never appears in exports. Attach a transparent PNG for body tinting. Try **Combo demo → Path & keys → Draw path**. Drawing replaces keys for that layer. Click a frame and change scale, rotation or alpha for precise control. Use still motion to follow the path alone.
+Choose a family and pattern above the stage, then **Basic** for one layer or **Ultimate** for five. The builder supports 142 patterns, including 100 genre-specific motions. The preview dummy never appears in exports. Attach a transparent PNG for body tinting. Try **Combo demo → Path & keys → Draw path**. Drawing replaces keys for that layer. Click a frame and change scale, rotation or alpha for precise control. Use still motion to follow the path alone.
 
-Extract the ZIP and open **index.html** locally and click **EN**. Open **2,000 presets** to filter by shape, elemental fusion and motion. The library combines 10 shapes × 10 fusions × 20 paths, without counting palette or rank changes. Hover a card to animate it. Load **example.json** for a cross cut followed by lightning. Load mythic.json for the layered demo. Select a track and choose one of six ranks. Drag clips or their edges to move or trim them. First and Last use one-based inclusive frame numbers. Stack up to eight layers, rendered from the top row down. A still PNG can sit beneath the effects in Studio. Save the recipe separately and reattach the still after reloading. Export a transparent frame or a six-column sheet. The grid is preview-only.
+Extract the ZIP and open **index.html** locally and click **EN**. Open **3,000 presets** to filter by shape, elemental fusion and motion. The first 2,000 combine 10 shapes × 10 fusions × 20 paths. The next 1,000 combine 100 genre motions with 10 effect kits each. Hover a card to animate it. Load **example.json** for a cross cut followed by lightning. Load mythic.json for the layered demo. Select a track and choose one of six ranks. Drag clips or their edges to move or trim them. First and Last use one-based inclusive frame numbers. Stack up to eight layers, rendered from the top row down. A still PNG can sit beneath the effects in Studio. Save the recipe separately and reattach the still after reloading. Export a transparent frame or a six-column sheet. The grid is preview-only.
 
 Open this repository as the workspace in Codex, Claude Code or Antigravity. Install CLI dependencies with Node 22+ using the commands above. Ask the agent to use SkillFlare to edit a copy of example.json and render into a fresh directory. Each CLI export includes a PNG, a recipe and a JSON atlas with top-left pixel coordinates and millisecond durations. The optional stdio server runs with node and the absolute path to mcp.mjs. It returns a single PNG preview and recipe via skillflare_preview.
 
@@ -116,7 +137,7 @@ The project contains frames, fps and an array named layers. All other fields bel
 | size, angle | 20–120%, −180 to 180 degrees |
 | frames, fps | 8–48 frames, 6–48 frames per second |
 
-Numeric fields except size are integers. Previews use the browser canvas, while the CLI uses a native canvas backend. Antialiasing may differ. See [engine imports](engines/README.md) for Unity, Godot and Unreal Engine. The optional CLI command `node audit.mjs` checks all 64,000 preview frames at 64 px and rejects duplicate sequences. This version creates visual assets only. Timing, damage and collision logic belong in your game.
+Numeric fields except size are integers. Previews use the browser canvas, while the CLI uses a native canvas backend. Antialiasing may differ. See [engine imports](engines/README.md) for Unity, Godot and Unreal Engine. The optional CLI command `node audit.mjs` checks all 96,000 preview frames at 64 px and rejects duplicate sequences. This version creates visual assets only. Timing, damage and collision logic belong in your game.
 
 ## License
 

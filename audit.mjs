@@ -29,5 +29,5 @@ for (const { code } of sample) {
   if (hashes.size % 100 === 0) console.log(hashes.size + " checked");
 }
 assert.equal(hashes.size, sample.length);
-if (!to) assert.equal(hashes.size, 2000);
+if (!to) assert.equal(hashes.size, 3000);
 console.log("OK:", hashes.size, "distinct 32-frame previews, 64x64");

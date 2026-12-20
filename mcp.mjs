@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { render, all } from "./render.mjs";
-const server = new McpServer({ name: "skillflare", version: "1.1.0" });
+const server = new McpServer({ name: "skillflare", version: "1.2.0" });
 const number = (lo, hi) => z.number().int().min(lo).max(hi).optional();
 const id = z.enum(all.map((a) => a[0]));
 const kind = z.enum(["normal", "ultimate"]);
@@ -140,7 +140,10 @@ server.registerTool(
   {
     description:
       "Find SkillFlare presets by code, English/Korean keyword or effect. Exact codes also return an editable project.",
-    inputSchema: { query: z.string().max(120), offset: number(0, 999) },
+    inputSchema: {
+      query: z.string().max(120),
+      offset: number(0, Flare.catalog.length - 1),
+    },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   ({ query, offset = 0 }) => {
@@ -167,5 +170,17 @@ server.registerTool(
   },
   ({ kind, motion, id, fusion }) =>
     text(Flare.create(kind, motion, id, fusion)),
+);
+server.registerTool(
+  "skillflare_genre",
+  {
+    description:
+      "Get an editable genre example by motion ID. Omit motion to list all 20 genres and 100 examples.",
+    inputSchema: {
+      motion: z.enum(Flare.entries.map((e) => e.motion)).optional(),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  ({ motion }) => text(motion ? Flare.example(motion) : Flare.genres),
 );
 await server.connect(new StdioServerTransport());

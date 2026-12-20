@@ -1,0 +1,136 @@
+{
+  "frames": 32,
+  "fps": 22,
+  "layers": [
+    {
+      "id": "nova",
+      "fusion": "none",
+      "motion": "still",
+      "color": "#50e2cb",
+      "visible": true,
+      "blend": "lighter",
+      "size": 44,
+      "power": 78,
+      "particles": 56,
+      "start": 0,
+      "end": 33,
+      "angle": 0,
+      "tier": 0,
+      "opacity": 68,
+      "x": 0,
+      "y": 0,
+      "heading": 0,
+      "reach": 90,
+      "shots": 8,
+      "spread": 80,
+      "trail": 64,
+      "phase": "cast",
+      "keys": [
+        {
+          "at": 0,
+          "x": 0,
+          "y": 0,
+          "scale": 42,
+          "turn": 0,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 500,
+          "x": 0,
+          "y": 0,
+          "scale": 100,
+          "turn": 30,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 1000,
+          "x": 0,
+          "y": 0,
+          "scale": 122,
+          "turn": 80,
+          "alpha": 0,
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "id": "nova",
+      "fusion": "obsidian",
+      "motion": "hook",
+      "color": "#50e2cb",
+      "visible": true,
+      "blend": "lighter",
+      "size": 89,
+      "power": 78,
+      "particles": 34,
+      "start": 12,
+      "end": 100,
+      "angle": 0,
+      "tier": 0,
+      "opacity": 100,
+      "x": 0,
+      "y": 0,
+      "heading": 0,
+      "reach": 82,
+      "shots": 8,
+      "spread": 80,
+      "trail": 64,
+      "phase": "attack"
+    },
+    {
+      "id": "nova",
+      "fusion": "none",
+      "motion": "return",
+      "color": "#54daff",
+      "visible": true,
+      "blend": "lighter",
+      "size": 40,
+      "power": 78,
+      "particles": 18,
+      "start": 68,
+      "end": 100,
+      "angle": 0,
+      "tier": 0,
+      "opacity": 55,
+      "x": -64,
+      "y": 0,
+      "heading": 0,
+      "reach": 38,
+      "shots": 5,
+      "spread": 80,
+      "trail": 64,
+      "phase": "finish",
+      "keys": [
+        {
+          "at": 0,
+          "x": 0,
+          "y": 0,
+          "scale": 40,
+          "turn": 0,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 550,
+          "x": 0,
+          "y": 0,
+          "scale": 95,
+          "turn": 0,
+          "alpha": 100,
+          "ease": "linear"
+        },
+        {
+          "at": 1000,
+          "x": 0,
+          "y": 0,
+          "scale": 118,
+          "turn": 0,
+          "alpha": 9,
+          "ease": "linear"
+        }
+      ]
+    }
+  ]
+}

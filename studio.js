@@ -783,23 +783,31 @@ requestAnimationFrame(tick);
 let page = 0,
   prior = null,
   hover = null;
+let examplesOnly = false;
 function refreshLibrary() {
-  const list = Flare.search($("query").value).filter((e) =>
-    [
-      ["shape", "id"],
-      ["element", "fusion"],
-      ["path", "motion"],
-    ].every(([k, v]) => !$(k).value || $(k).value === e[v]),
+  $("catalog").classList.toggle("examples", examplesOnly);
+  $("unique").classList.toggle("picked", examplesOnly);
+  $("every").classList.toggle("picked", !examplesOnly);
+  const list = Flare.search($("query").value).filter(
+    (e) =>
+      (!examplesOnly || e.variant === 0) &&
+      [
+        ["genre", "genre"],
+        ["shape", "id"],
+        ["element", "fusion"],
+        ["path", "motion"],
+      ].every(([k, v]) => !$(k).value || $(k).value === e[v]),
   );
   // Interleave families in the gallery instead of showing near neighbors first.
   list.sort(
     (a, b) =>
-      ((Number(a.code.slice(2)) * 137) % 2000) -
-      ((Number(b.code.slice(2)) * 137) % 2000),
+      ((Number(a.code.slice(2)) * 137) % 3000) -
+      ((Number(b.code.slice(2)) * 137) % 3000),
   );
   const total = Math.max(1, Math.ceil(list.length / 12));
   page = Math.min(page, total - 1);
-  $("results").textContent = list.length + " / 2,000";
+  $("results").textContent =
+    list.length + (examplesOnly ? " / 100" : " / 3,000");
   $("page").textContent = page + 1 + " / " + total;
   $("back").disabled = page === 0;
   $("more").disabled = page === total - 1;
@@ -816,7 +824,17 @@ function refreshLibrary() {
       code = document.createElement("small"),
       project = Flare.build(item.code);
     code.textContent = item.code;
-    b.append(code, pic, item[en ? "en" : "ko"]);
+    b.append(code, pic);
+    if (item.genre) {
+      const em = document.createElement("em");
+      em.textContent = item[en ? "genreEn" : "genreKo"];
+      b.append(em);
+    }
+    b.append(
+      examplesOnly
+        ? Flare.genreInfo.get(item.motion)[en ? "en" : "ko"]
+        : item[en ? "en" : "ko"],
+    );
     const paint = (i) => {
       const ctx = pic.getContext("2d");
       ctx.clearRect(0, 0, 180, 180);
@@ -824,10 +842,12 @@ function refreshLibrary() {
     };
     paint(13);
     b.onmouseenter = b.onfocus = () => {
-      hover = paint;
+      hover = (frame) =>
+        paint(Math.floor((frame * project.fps) / 1000) % project.frames);
+      hover.card = paint;
     };
     b.onmouseleave = b.onblur = () => {
-      if (hover === paint) hover = null;
+      if (hover?.card === paint) hover = null;
       paint(13);
     };
     b.onclick = () => {
@@ -835,8 +855,14 @@ function refreshLibrary() {
       $("restore").hidden = false;
       quickSession = null;
       p = project;
-      active = n = 0;
+      active = item.genre ? 1 : 0;
+      n = 0;
       img = null;
+      if (item.genre) {
+        $("family").value = item.genre;
+        populatePatterns();
+        $("pattern").value = item.motion;
+      }
       setup();
       $("catalog").close();
       play(true);
@@ -845,8 +871,7 @@ function refreshLibrary() {
   }
 }
 setInterval(() => {
-  if (hover && $("catalog").open)
-    hover(Math.floor(performance.now() * 0.024) % 32);
+  if (hover && $("catalog").open) hover(performance.now());
 }, 1000 / 24);
 $("restore").onclick = () => {
   if (!prior) return;
@@ -856,11 +881,31 @@ $("restore").onclick = () => {
   $("restore").hidden = true;
   setup();
 };
-$("library").onclick = () => {
+function switchBrowse(examples, reset = false) {
+  examplesOnly = examples;
+  page = 0;
+  for (const k of ["shape", "element", "path"]) $(k).value = "";
+  if (reset) {
+    $("genre").value = "";
+    $("query").value = "";
+  }
+  refreshLibrary();
+}
+$("unique").onclick = () => switchBrowse(true);
+$("every").onclick = () => switchBrowse(false);
+$("examples").onclick = () => openPicker(true);
+$("library").onclick = () => openPicker(false);
+function openPicker(examples) {
   for (const [k, arr, ko, eng] of [
+    ["genre", Flare.genres, "모든 장르", "All genres"],
     ["shape", all, "기본 효과", "Shape"],
     ["element", Flare.fusions, "속성 합성", "Fusion"],
-    ["path", Flare.motions.slice(0, 20), "이동 방식", "Motion"],
+    [
+      "path",
+      [...Flare.motions.slice(0, 20), ...Flare.genres.flatMap((g) => g[3])],
+      "이동 방식",
+      "Motion",
+    ],
   ]) {
     const selected = $(k).value;
     $(k).replaceChildren(
@@ -873,13 +918,14 @@ $("library").onclick = () => {
     "이름 또는 코드 검색 · 뇌염, SF0123",
     "Search name or code · plasma, SF0123",
   );
-  refreshLibrary();
+  switchBrowse(examples, true);
   $("catalog").showModal();
   $("query").focus();
-};
-for (const k of ["query", "shape", "element", "path"])
+}
+for (const k of ["query", "genre", "shape", "element", "path"])
   $(k).oninput = () => {
     page = 0;
+    if (k === "query" && /^sf\d/i.test($("query").value)) examplesOnly = false;
     refreshLibrary();
   };
 $("back").onclick = () => {

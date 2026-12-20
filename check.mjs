@@ -68,6 +68,11 @@ test("real stdio MCP round trip", async () => {
       JSON.parse(search.content[0].text).project,
       Flare.build("SF0123"),
     );
+    const genre = await client.callTool({
+      name: "skillflare_genre",
+      arguments: { motion: "wyrm" },
+    });
+    assert.deepEqual(JSON.parse(genre.content[0].text), Flare.build("SF2041"));
     const made = await client.callTool({
       name: "skillflare_create",
       arguments: { kind: "ultimate", motion: "meteor" },
@@ -148,8 +153,8 @@ test("catalog search, legacy settings, and engine descriptors", async () => {
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const { mkdtempSync, rmSync } = await import("node:fs");
-  assert.equal(Flare.search("뇌염").length, 200);
-  assert.equal(new Set(Flare.catalog.map((x) => x.code)).size, 2000);
+  assert.equal(Flare.search("뇌염").length, 300);
+  assert.equal(new Set(Flare.catalog.map((x) => x.code)).size, 3000);
   const temp = mkdtempSync(join(tmpdir(), "skillflare-test-"));
   try {
     const p = Flare.build("SF1000");
@@ -166,9 +171,9 @@ test("catalog search, legacy settings, and engine descriptors", async () => {
     rmSync(temp, { recursive: true });
   }
 });
-test("42 skill patterns, basic and ultimate, render and round trip", () => {
+test("142 skill patterns, basic and ultimate, render and round trip", () => {
   const patterns = Flare.groups.flatMap((g) => g[3].map((m) => m[0]));
-  assert.equal(new Set(patterns).size, 42);
+  assert.equal(new Set(patterns).size, 142);
   const surface = createCanvas(96, 96),
     ctx = surface.getContext("2d");
   for (const m of patterns)
@@ -231,4 +236,23 @@ test("Travel, radial expansion, meteor fall and animated transforms", async () =
   assert.equal(Flare.sample(keys, 500).alpha, 70);
   assert.throws(() => recipe({ keys: [{ at: 0 }, { at: 0 }] }));
   assert.equal(Flare.build("SF0123").layers[0].motion, "fall");
+});
+test("all 100 genre projects match their downloadable source", () => {
+  assert.equal(Flare.genres.length, 20);
+  assert.equal(Flare.entries.length, 100);
+  assert.equal(Flare.search("소환 RPG").length, 50);
+  assert.equal(Flare.search("tower defense").length, 50);
+  assert.equal(Flare.build("SF2000").layers[0].motion, "spikes");
+  assert.equal(Flare.build("SF3000").layers[1].motion, "safespot");
+  for (const e of Flare.entries) {
+    const disk = JSON.parse(
+      read("examples/" + e.genre + "/" + e.motion + ".json", "utf8"),
+    );
+    assert.deepEqual(disk, Flare.build("SF" + (2001 + 10 * e.number)));
+    assert.deepEqual(disk, Flare.example(e.motion));
+    assert.deepEqual(
+      disk.layers.map((l) => l.phase),
+      ["cast", "attack", "finish"],
+    );
+  }
 });

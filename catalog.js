@@ -24,10 +24,32 @@
           };
           catalog.push(item);
         }
+  for (const entry of F.entries) {
+    const genre = F.genres.find((g) => g[0] === entry.genre);
+    for (const [variant, kit] of F.all.entries()) {
+      const code = "SF" + String(catalog.length + 1).padStart(4, "0");
+      const fx = F.fusions[(entry.number + variant) % 10];
+      catalog.push({
+        code,
+        genre: genre[0],
+        genreKo: genre[1],
+        genreEn: genre[2],
+        fusionKo: fx[1],
+        fusionEn: fx[2],
+        id: kit[0],
+        motion: entry.motion,
+        fusion: fx[0],
+        variant,
+        ko: entry.ko + " · " + kit[1],
+        en: entry.en + " · " + kit[2],
+      });
+    }
+  }
   function build(code) {
     const entry = catalog.find((e) => e.code === code);
     if (!entry) throw Error("Unknown catalog code");
     const { id, fusion, motion } = entry;
+    if (entry.genre) return F.example(motion, id, entry.variant);
     const pair = F.fusions.find((e) => e[0] === fusion);
     const color = F.elements[pair[3]][3],
       tint = F.elements[pair[4]][3];
