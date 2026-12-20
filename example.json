@@ -1,0 +1,11 @@
+{
+  "id": "blade",
+  "color": "#43c9ff",
+  "particles": 68,
+  "power": 84,
+  "overlay": "bolt",
+  "tint": "#b98fff",
+  "delay": 30,
+  "frames": 24,
+  "fps": 20
+}

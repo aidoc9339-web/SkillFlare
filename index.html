@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>SkillFlare · Studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0c0e14;
+      color: #f2f4fc;
+      font:
+        14px "Segoe UI",
+        "Malgun Gothic",
+        sans-serif;
+      --line: #292c38;
+      --acc: #b9a2ff;
+      color-scheme: dark;
+    }
+    header,
+    .row,
+    .rail,
+    .foot,
+    .tag {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      height: 72px;
+      padding: 0 24px;
+      background: #14161f;
+      border-bottom: 1px solid var(--line);
+    }
+    strong {
+      font-size: 23px;
+      letter-spacing: -1px;
+    }
+    b {
+      font-weight: 600;
+    }
+    small,
+    .muted {
+      color: #969bb2;
+      font-size: 12px;
+    }
+    button,
+    label.btn,
+    select {
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      color: #dcdfeb;
+      border: 1px solid #343745;
+      border-radius: 8px;
+      background: #20232f;
+      padding: 10px 14px;
+      white-space: nowrap;
+    }
+    button:hover,
+    label.btn:hover {
+      background: #333748;
+      color: white;
+    }
+    button.primary {
+      background: #bca6ff;
+      color: #17112a;
+      font-weight: bold;
+      border: none;
+    }
+    button.primary:hover {
+      background: #cebcff;
+    }
+    .push {
+      margin-left: auto;
+    }
+    .badge {
+      letter-spacing: 1.6px;
+      font-size: 10px;
+      color: #bdabff;
+      background: #262238;
+      padding: 5px 8px;
+      border-radius: 5px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 238px 1fr 274px;
+      min-height: calc(100vh - 72px);
+    }
+    aside {
+      background: #14161f;
+      padding: 22px 16px;
+    }
+    aside:first-child {
+      border-right: 1px solid var(--line);
+    }
+    aside:last-child {
+      border-left: 1px solid var(--line);
+      padding: 22px;
+    }
+    h3 {
+      font-size: 15px;
+      margin: 0 0 19px;
+    }
+    .num {
+      font: 12px monospace;
+      color: var(--acc);
+    }
+    #presets {
+      display: grid;
+      gap: 6px;
+    }
+    #presets button {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      padding: 5px;
+      gap: 11px;
+      border-color: transparent;
+      background: none;
+    }
+    #presets button:hover {
+      background: #222533;
+    }
+    #presets .chosen {
+      background: #28243e;
+      border-color: #8d78da;
+      color: white;
+    }
+    #presets canvas {
+      width: 48px;
+      height: 48px;
+      background: #090b14;
+      border-radius: 6px;
+    }
+    #presets span {
+      display: grid;
+      gap: 4px;
+    }
+    #presets small {
+      font-size: 11px;
+    }
+    section {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 22px;
+      gap: 18px;
+    }
+    #stage {
+      position: relative;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      min-height: 370px;
+      background:
+        radial-gradient(ellipse, #141c33 0%, transparent 72%), #080b13;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+    #stage.grid:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(#a2b4e410 1px, transparent 1px),
+        linear-gradient(90deg, #a2b4e410 1px, transparent 1px);
+      background-size: 32px 32px;
+      background-position: center;
+    }
+    #view {
+      position: absolute;
+      height: 100%;
+      width: 100%;
+      object-fit: contain;
+    }
+    .tag,
+    .foot {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      top: 16px;
+      font:
+        12px Consolas,
+        monospace;
+      color: #aeb6d0;
+      letter-spacing: 0.5px;
+    }
+    .foot {
+      bottom: 16px;
+      top: auto;
+    }
+    .tag i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #52eec5;
+      box-shadow: 0 0 10px #52eec5;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: -0.5px;
+    }
+    .panel {
+      background: #151822;
+      border-radius: 12px;
+      padding: 17px;
+      border: 1px solid var(--line);
+    }
+    #strip {
+      width: 100%;
+      display: block;
+      margin-top: 14px;
+      cursor: pointer;
+      touch-action: none;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 12px 0 0;
+      height: 5px;
+      cursor: pointer;
+      accent-color: #b39afc;
+      display: block;
+    }
+    #controls > div {
+      margin: 22px 0;
+    }
+    output {
+      font:
+        12px Consolas,
+        monospace;
+      color: #d3c7fc;
+      background: #282639;
+      padding: 4px 8px;
+      border-radius: 5px;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 23px 0;
+    }
+    input[type="color"] {
+      width: 33px;
+      height: 33px;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+    #colors {
+      display: flex;
+      gap: 9px;
+      margin-top: 11px;
+    }
+    #colors button {
+      border-radius: 50%;
+      width: 21px;
+      height: 21px;
+      border: 0;
+      padding: 0;
+    }
+    #msg {
+      line-height: 1.6;
+      font-size: 12px;
+      color: #9fabc6;
+      margin-top: 15px;
+      word-break: break-word;
+    }
+    #play {
+      width: 40px;
+      padding: 9px;
+    }
+    #grid {
+      font-size: 18px;
+      padding: 4px 9px;
+    }
+    #grid[aria-pressed="true"] {
+      color: #bea8ff;
+      border-color: #8064c5;
+    }
+    @media (max-width: 1080px) {
+      main {
+        grid-template-columns: 190px 1fr 226px;
+      }
+      section,
+      aside,
+      aside:last-child {
+        padding: 12px;
+      }
+      .badge {
+        display: none;
+      }
+      header {
+        padding: 0 12px;
+      }
+    }
+    @media (max-width: 830px) {
+      header {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 12px;
+        gap: 6px;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+      }
+      #presets {
+        display: flex;
+        overflow: auto;
+      }
+      aside:first-child h3 {
+        display: none;
+      }
+      #stage {
+        min-height: 340px;
+      }
+      section {
+        gap: 10px;
+      }
+      strong {
+        font-size: 19px;
+      }
+      button,
+      label.btn {
+        padding: 8px;
+      }
+      #presets canvas {
+        width: 38px;
+        height: 38px;
+      }
+    }
+  </style>
+  <header>
+    <svg width="32" height="38" viewBox="0 0 32 38">
+      <path fill="#b9a2ff" d="M18 0 1 22l12-2-3 18 21-25-14 3z" />
+      <path
+        fill="#70e6fb"
+        d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
+      /></svg
+    ><strong>SkillFlare</strong><b class="badge">STUDIO</b>
+    <button class="push" id="lang">EN</button
+    ><label class="btn"
+      ><span data-en="Open JSON">JSON 열기</span
+      ><input type="file" hidden id="load" accept=".json"
+    /></label>
+    <button id="save" data-en="Save JSON">JSON 저장</button
+    ><select id="format">
+      <option>PNG Sheet</option>
+      <option>PNG Frame</option></select
+    ><button class="primary" id="export" data-en="↓ Export">↓ 내보내기</button>
+  </header>
+  <main>
+    <aside>
+      <h3 class="row">
+        <span data-en="Effect library">효과 라이브러리</span
+        ><span class="push num">10</span>
+      </h3>
+      <div id="presets"></div>
+    </aside>
+    <section>
+      <div class="row">
+        <h2 id="title"></h2>
+        <small id="sub"></small
+        ><button class="push" id="grid" aria-pressed="true" title="Grid">
+          ▦
+        </button>
+      </div>
+      <div id="stage" class="grid">
+        <canvas id="view" width="768" height="768"></canvas>
+        <div class="tag">
+          <i></i> PREVIEW <span id="time" class="push"></span>
+        </div>
+        <div class="foot">
+          256 × 256 px <span class="push" id="rate"></span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row">
+          <button id="play" class="primary" aria-label="Play / Pause">Ⅱ</button
+          ><button id="prev" aria-label="Previous">‹</button
+          ><button id="next" aria-label="Next">›</button
+          ><b id="count" class="num"></b
+          ><small class="push" data-en="Loop">반복 재생</small>
+        </div>
+        <canvas id="strip" height="94" width="1200"></canvas
+        ><input type="range" aria-label="Frame" min="0" id="seek" />
+      </div>
+    </section>
+    <aside>
+      <div class="row">
+        <b data-en="Properties">효과 설정</b
+        ><button class="push" id="reset" data-en="Reset">초기화</button>
+      </div>
+      <hr />
+      <div class="row">
+        <span data-en="Color">색상</span><output class="push" id="hex"></output
+        ><input type="color" id="color" aria-label="Color" />
+      </div>
+      <div id="colors"></div>
+      <div class="row" style="margin-top: 18px">
+        <select
+          style="min-width: 0; flex: 1"
+          id="overlay"
+          aria-label="Second effect"
+        ></select
+        ><input type="color" id="tint" aria-label="Second color" />
+      </div>
+      <div id="controls"></div>
+      <hr />
+      <h3 data-en="Base layer">원본 레이어</h3>
+      <div class="row">
+        <label class="btn"
+          ><span data-en="Add PNG">PNG 추가</span
+          ><input hidden id="base" type="file" accept="image/png" /></label
+        ><button id="remove" data-en="Remove">제거</button>
+      </div>
+      <div id="msg" role="status"></div>
+    </aside>
+  </main>
+  <script src="engine.js"></script>
+  <script src="studio.js"></script>
+</html>

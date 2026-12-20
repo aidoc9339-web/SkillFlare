@@ -1,0 +1,414 @@
+// All dimensions in design pixels, all times normalized to one cycle.
+(function (root) {
+  const all = [
+    ["nova", "서리의 문", "Frost gate", "#54daff"],
+    ["slash", "월광 참격", "Lunar slash", "#ac82ff"],
+    ["fire", "태양 폭발", "Solar burst", "#ff752e"],
+    ["bolt", "뇌전 강타", "Thunder strike", "#859eff"],
+    ["heal", "생명의 축복", "Bloom", "#43efaf"],
+    ["void", "심연의 소용돌이", "Vortex", "#d65eff"],
+    ["shield", "황금 방벽", "Aegis", "#ffc856"],
+    ["comet", "혜성 낙하", "Meteor", "#ff507e"],
+    ["blade", "질풍 연격", "Cross cut", "#36efe8"],
+    ["star", "별빛 섬광", "Star flare", "#ffe4a0"],
+  ];
+  function recipe(v = {}) {
+    const def = all.find((a) => a[0] === (v.id ?? "nova"));
+    if (!def) throw Error("Unknown preset");
+    const p = { id: def[0], color: v.color ?? def[3] };
+    if (!/^#[0-9a-f]{6}$/i.test(p.color)) throw Error("Use #rrggbb");
+    for (const [k, d, lo, hi] of [
+      ["power", 78, 0, 100],
+      ["particles", 56, 0, 120],
+      ["size", 90, 40, 120],
+      ["frames", 24, 8, 48],
+      ["fps", 20, 6, 48],
+      ["start", 0, 0, 60],
+      ["angle", 0, -180, 180],
+    ]) {
+      const n = v[k] ?? d;
+      if (!Number.isInteger(n) || n < lo || n > hi)
+        throw Error(k + " " + lo + "–" + hi);
+      p[k] = n;
+    }
+    if (v.overlay) {
+      if (typeof v.overlay !== "string") throw Error("Invalid overlay");
+      const secondary = recipe({
+        id: v.overlay,
+        color: v.tint,
+        start: v.delay ?? 30,
+      });
+      p.overlay = secondary.id;
+      p.tint = secondary.color;
+      p.delay = secondary.start;
+    }
+    return p;
+  }
+  const tau = Math.PI * 2;
+  function draw(c, p, t, side) {
+    layer(c, p, t, side);
+    if (p.overlay)
+      layer(
+        c,
+        {
+          ...p,
+          id: p.overlay,
+          color: p.tint,
+          start: p.delay,
+          size: p.size * 0.83,
+          particles: Math.floor(p.particles * 0.5),
+        },
+        t,
+        side,
+      );
+  }
+  function layer(c, p, t, side) {
+    if (t < p.start / 100) return;
+    t = (t - p.start / 100) / (1 - p.start / 100);
+    const a = t * tau,
+      u = 0.5 - 0.5 * Math.cos(a),
+      f = p.power / 100,
+      col = p.color,
+      rgb = col.match(/\w\w/g).map((x) => parseInt(x, 16)),
+      ice = "rgb(" + rgb.map((x) => Math.round(177 + x * 0.3)).join(",") + ")";
+    let seed = 777;
+    function r() {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    }
+    c.save();
+    c.translate(side / 2, side / 2);
+    c.scale((side * p.size) / 51200, (side * p.size) / 51200);
+    c.rotate((p.angle * tau) / 360);
+    c.globalCompositeOperation = "lighter";
+    function glow(x, y, R, b = 0.5, color = col) {
+      const g = c.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, color);
+      g.addColorStop(0.35, color + "66");
+      g.addColorStop(1, color + "00");
+      c.globalAlpha = Math.min(1, b * f);
+      c.fillStyle = g;
+      c.fillRect(x - R, y - R, 2 * R, 2 * R);
+    }
+    function path(pts, w = 2, b = 1, color = col, fill = false) {
+      c.beginPath();
+      for (const [x, y] of pts) c.lineTo(x, y);
+      c.globalAlpha = Math.min(1, Math.max(0, b));
+      c.lineWidth = w;
+      c.strokeStyle = c.fillStyle = color;
+      if (fill) c.fill();
+      else c.stroke();
+    }
+    function polar(R, h) {
+      return [R * Math.cos(h), R * Math.sin(h)];
+    }
+    function arc(R, h, len, w, b, color = col, n = 88) {
+      path(
+        Array.from({ length: n + 1 }, (_, i) => polar(R, h + (len * i) / n)),
+        w,
+        b,
+        color,
+      );
+    }
+    function gem(x, y, s, b = 1, k = 0.26) {
+      path(
+        [
+          [x, y - s],
+          [x + s * k, y],
+          [x, y + s],
+          [x - s * k, y],
+        ],
+        1,
+        b,
+        ice,
+        true,
+      );
+    }
+    function star(x, y, s, b = 1) {
+      glow(x, y, Math.min(s * 2, 215), b);
+      gem(x, y, s, b, 0.13);
+      path(
+        [
+          [x - s * 0.84, y],
+          [x, y - 1.8],
+          [x + s * 0.84, y],
+          [x, y + 1.8],
+        ],
+        1,
+        b,
+        ice,
+        true,
+      );
+    }
+    function rune(R, h, N) {
+      arc(R, h, tau, 1.6, 0.9);
+      arc(R - 5, h, tau, 1, 0.52);
+      for (let i = 0; i < N; i++) {
+        c.save();
+        c.rotate(h + (i * tau) / N);
+        path(
+          [
+            [-5, -R + 11],
+            [0, -R + 19],
+            [5, -R + 11],
+            [0, -R + 8],
+            [-5, -R + 11],
+          ],
+          1.6,
+          0.85,
+        );
+        path(
+          [
+            [0, -R + 12],
+            [0, -R + 24],
+          ],
+          1,
+          0.8,
+          ice,
+        );
+        for (let j = 1; j < 5; j++) {
+          let z = (j * tau) / N / 5 - tau / 4;
+          path([polar(R - 10, z), polar(R - (j % 2 ? 14 : 18), z)], 1.4, 0.65);
+        }
+        c.restore();
+      }
+    }
+    function cut(h) {
+      c.save();
+      c.rotate(h);
+      let bands = [[], [], []],
+        edge = [];
+      for (let i = 0; i <= 88; i++) {
+        const q = i / 88,
+          z = q * 3.95 - 3.1 + 0.7 * u,
+          w = Math.sin(q * Math.PI) ** 1.5;
+        const pt = (s, H) => [
+          197 * Math.cos(H) * s,
+          121 * Math.sin(H) * s + 52,
+        ];
+        const P = pt(1, z);
+        if (i % 3 == 0) glow(...P, 58, 0.24 * w);
+        edge.push(P);
+        [0.44, 0.21, 0.067].forEach((back, j) =>
+          bands[j].push(pt(1 - back * w, z)),
+        );
+      }
+      bands.forEach((band, i) =>
+        path(
+          [...edge, ...band.reverse()],
+          1,
+          [0.23, 0.8, 1][i],
+          i === 2 ? ice : col,
+          true,
+        ),
+      );
+      c.restore();
+    }
+    const id = p.id;
+    glow(0, 0, 230, 0.24 + 0.24 * u);
+    if (id === "nova" || id === "shield") {
+      let R = 148 + 10 * u;
+      rune(R + 16, a / 6, 12);
+      arc(R - 14, 0, tau, 2, 0.95);
+      arc(R - 20, 0, tau, 1, 0.55);
+      for (let j = 0; j < 2; j++)
+        arc(R - 17, a / 3 + j * Math.PI, tau, 2, 0.68, col, 3);
+      for (let i = 0; i < 6; i++) {
+        c.save();
+        c.rotate((i * tau) / 6 + a / 3);
+        glow(R, 0, 52, 0.74);
+        star(R + 16, 0, 11 + u * 9);
+        arc(R + 23, 0.05, 0.95, 3, 0.65);
+        path(
+          [
+            [R - 18, 0],
+            [R + 12, -9],
+            [R + 43, 0],
+            [R + 12, 9],
+            [R - 18, 0],
+          ],
+          2,
+          0.95,
+        );
+        if (id === "nova") {
+          let x = 114 + 6 * u;
+          path(
+            [
+              [18, 0],
+              [72, -12],
+              [x, 0],
+              [72, 12],
+            ],
+            1,
+            0.55,
+            col,
+            true,
+          );
+          path(
+            [
+              [8, 0],
+              [x, 0],
+            ],
+            3,
+            1,
+            ice,
+          );
+          for (let j of [1, -1])
+            path(
+              [
+                [37, 0],
+                [69, 31 * j],
+                [62, 12 * j],
+                [94, 20 * j],
+                [80, 7 * j],
+              ],
+              2,
+              0.95,
+            );
+        }
+        c.restore();
+      }
+      if (id === "shield") {
+        let s = [
+          [0, -92],
+          [75, -55],
+          [61, 23],
+          [42, 58],
+          [0, 98],
+          [-42, 58],
+          [-61, 23],
+          [-75, -55],
+          [0, -92],
+        ];
+        path(s, 1, 0.22, col, true);
+        path(s, 6, 1);
+        path(s, 2, 1, ice);
+        gem(0, 0, 69, 0.85, 0.45);
+      }
+      glow(0, 0, 105, 1);
+      star(0, 0, 42 + u * 18);
+    } else if (id === "slash" || id === "blade") {
+      cut(-0.65);
+      if (id === "blade") cut(0.65);
+      star(97, -90, 34 * u);
+    } else if (id === "bolt") {
+      for (let k = -2; k <= 2; k++) {
+        let pts = [[0, -203]];
+        for (let i = 1; i < 15; i++)
+          pts.push([
+            k * i * 4 + Math.sin(i * 27 + Math.floor(t * 12) + k) * 32,
+            -203 + i * 24,
+          ]);
+        for (let q of pts) glow(...q, k ? 30 : 72, 0.45);
+        path(pts, k ? 2 : 12, 0.85);
+        path(pts, k ? 1 : 4, 0.9, ice);
+      }
+      star(0, 134, 64);
+      glow(0, 134, 97);
+    } else if (id === "heal") {
+      for (let i = 0; i < 8; i++) {
+        c.save();
+        c.rotate((i * tau) / 8 + a / 8);
+        arc(144, 0, 0.55, 4, 0.8);
+        gem(0, 110, 39, 0.55, 0.45);
+        c.restore();
+      }
+      for (let j = 0; j < 2; j++) {
+        c.rotate(tau / 4);
+        path(
+          [
+            [-69, 0],
+            [69, 0],
+          ],
+          39,
+          0.87,
+        );
+        path(
+          [
+            [-69, 0],
+            [69, 0],
+          ],
+          25,
+          0.87,
+          ice,
+        );
+      }
+      glow(0, 0, 160, 0.9);
+    } else if (id === "void") {
+      for (let i = 0; i < 8; i++) {
+        let pts = [];
+        for (let j = 0; j < 82; j++) {
+          let q = j / 82,
+            P = polar(51 + q * q * 146, a + (i * tau) / 8 + q * 3);
+          pts.push(P);
+          if (j % 5 === 0) glow(...P, 43, 0.33);
+        }
+        path(pts, 2, 0.83);
+        path(pts.slice(0, 35), 5, 0.9);
+      }
+      arc(50, 0, tau, 4, 1, ice);
+    } else if (id === "comet") {
+      c.save();
+      c.rotate(0.76);
+      c.translate(0, 105 * u - 42);
+      for (let i = 0; i < 28; i++) {
+        let x = r() * 97 - 48;
+        path(
+          [
+            [x - 9, 0],
+            [x, -90 - r() * 110],
+            [x + 9, 0],
+          ],
+          1,
+          0.4,
+          col,
+          true,
+        );
+      }
+      for (let j = 0; j < 6; j++) glow(0, -j * 12, 88, 0.68);
+      arc(55, 0, tau, 6, 1);
+      star(0, 0, 60);
+      c.restore();
+    } else {
+      for (let i = 0; i < 32; i++) {
+        c.save();
+        c.rotate((i * tau) / 32 + a / 8);
+        let L = (i % 4 ? 50 + r() * 70 : 184) * (0.7 + 0.3 * u);
+        path(
+          [
+            [0, -L],
+            [-14, -25],
+            [14, -25],
+          ],
+          1,
+          0.7,
+          col,
+          true,
+        );
+        gem(0, -L * 0.49, L * 0.49, 0.7, 0.05);
+        glow(0, -L * 0.6, 49, 0.43);
+        c.restore();
+      }
+      arc(63 + 116 * t, 0, tau, 5, 1 - t);
+      star(0, 0, id === "star" ? 209 : 83);
+      if (id === "fire")
+        for (let i = 0; i < 44; i++) {
+          let P = polar(r() * 149, r() * tau);
+          glow(P[0], P[1] - 40 * u, 20 + r() * 36, 0.72, "#ff490a");
+        }
+    }
+    for (let i = 0; i < p.particles; i++) {
+      let q = (r() + t) % 1,
+        h = r() * tau,
+        L = 2 + r() * 7,
+        b = Math.sin(q * Math.PI),
+        [x, y] = polar(64 + q * 167, h + 0.22 * q);
+      if (id === "heal") y = 191 - 382 * q;
+      glow(x, y, L * 3, 0.76 * b);
+      if (i % 6 === 0) star(x, y, L * 1.7, b);
+      else gem(x, y, L, b, 0.43);
+    }
+    c.restore();
+  }
+  root.Flare = { all, recipe, draw };
+})(globalThis);

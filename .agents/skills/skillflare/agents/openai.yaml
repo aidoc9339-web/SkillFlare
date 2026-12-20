@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkillFlare"
+  short_description: "Design 2D spell effects and export transparent sprite sheets"
+  default_prompt: "Use $skillflare to design a blue slash effect and export its sprite sheet."
