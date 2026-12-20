@@ -1,18 +1,34 @@
 {
   "name": "skillflare",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "Local 2D combat VFX studio for people and agents",
   "scripts": {
     "test": "node --test check.mjs",
-    "mcp": "node mcp.mjs"
+    "mcp": "node mcp.mjs",
+    "audit:catalog": "node audit.mjs"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "game-development",
+    "vfx",
+    "sprite-sheet",
+    "mcp",
+    "paper2d",
+    "godot",
+    "unity"
+  ],
+  "author": "SkillFlare contributors",
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@napi-rs/canvas": "^1.2.1",
     "zod": "^4.6.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aidoc9339-web/SkillFlare.git"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

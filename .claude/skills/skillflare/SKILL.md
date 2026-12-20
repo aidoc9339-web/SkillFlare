@@ -5,6 +5,8 @@ description: Design, enhance, preview and export 2D combat spell effects, pixel 
 
 Work from the SkillFlare repository root containing cli.mjs. Use Node 22+ and install missing dependencies with npm ci --ignore-scripts. No API key is needed.
 
+Search the 1,000 procedural combinations using skillflare_search or node cli.mjs search 뇌염. Use the exact SF code to retrieve the project. For example node cli.mjs render SF0123 output creates an atlas, editable recipe, Godot resource and Paper2D import bundle. For Unity copy engines/SkillFlareImporter.cs into Assets/Editor once. Read engines/README.md for imports. Never run the Unreal import from the headless Python commandlet. Do not launch a game to validate exports.
+
 Choose a preset by intent: nova frost circle, slash crescent, fire burst, bolt lightning, heal cross, void vortex, shield barrier, comet meteor, blade crosscut or star flash. Read any existing recipe first. Keep unspecified values for edits. Use a fresh filename for variants.
 
 Use {"frames":24,"fps":20,"layers":[{"id":"blade","tier":4,"color":"#66bbff"},{"id":"bolt","start":35,"end":75,"opacity":80}]} as a pattern. Use 1–8 layers, 8–48 frames and 6–48 fps. Each layer has a tier from 0 to 5 (일반, 고급, 희귀, 영웅, 전설, 신화), a #RRGGBB color, start and exclusive end percentages (0 ≤ start < end ≤ 100), opacity and power 0–100, particles 0–120, size 20–120, angle -180 to 180, x and y offsets -128 to 128, visible boolean, blend lighter, source-over or screen. Use integers except for size. Later entries paint over earlier entries. Old flat id/overlay recipes still load. Do not mix flat and layered formats. Aim for readable silhouettes and avoid clipping. Use smaller sizes for outward sparks.

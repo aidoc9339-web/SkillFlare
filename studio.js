@@ -219,27 +219,40 @@ for (const [btn, dir] of [
     p.layers.splice(active, 0, l);
     setup();
   };
-function fusionUI(l){
- const {fusions,elements,motions}=Flare
- const pair=fusions.find(f=>f[0]===l.fusion)
- for(const [j,k] of ['a','b'].entries()){
- const box=$(k)
- box.replaceChildren(new Option(say('없음','None'),'-1'),...elements.map((e,i)=>new Option(e[en?2:1],i)))
- box.value=pair?pair[3+j]:-1
- box.onchange=()=>{
- const [a,b]=[+$('a').value,+$('b').value].sort((x,y)=>x-y)
- const f=fusions.find(x=>x[3]===a&&x[4]===b)
- l.fusion=f?.[0]??'none'
- $('mix').textContent=f?f[en?2:1]:say('두 속성 선택','Pick two')
- update()
- }
- }
- $('mix').textContent=pair?pair[en?2:1]:say('두 속성 선택','Pick two')
- $('motion').replaceChildren(...motions.map(x=>new Option(x[en?2:1],x[0])))
- $('motion').value=l.motion;$('motion').onchange=e=>{l.motion=e.target.value;update()}
+function fusionUI(l) {
+  const { fusions, elements, motions } = Flare;
+  const pair = fusions.find((f) => f[0] === l.fusion);
+  for (const [j, k] of ["a", "b"].entries()) {
+    const box = $(k);
+    box.replaceChildren(
+      new Option(say("없음", "None"), "-1"),
+      ...elements.map((e, i) => new Option(e[en ? 2 : 1], i)),
+    );
+    box.value = pair ? pair[3 + j] : -1;
+    box.onchange = () => {
+      const [a, b] = [+$("a").value, +$("b").value].sort((x, y) => x - y);
+      const f = fusions.find((x) => x[3] === a && x[4] === b);
+      l.fusion = f?.[0] ?? "none";
+      $("mix").textContent = f
+        ? f[en ? 2 : 1]
+        : say("두 속성 선택", "Pick two");
+      update();
+    };
+  }
+  $("mix").textContent = pair
+    ? pair[en ? 2 : 1]
+    : say("두 속성 선택", "Pick two");
+  $("motion").replaceChildren(
+    ...motions.map((x) => new Option(x[en ? 2 : 1], x[0])),
+  );
+  $("motion").value = l.motion;
+  $("motion").onchange = (e) => {
+    l.motion = e.target.value;
+    update();
+  };
 }
 function setup() {
- fusionUI(current())
+  fusionUI(current());
   const l = current();
   timeline();
   $("tiers").replaceChildren();
@@ -444,3 +457,112 @@ function tick(now) {
 window.addEventListener("resize", update);
 setup();
 requestAnimationFrame(tick);
+let page = 0,
+  prior = null,
+  hover = null;
+function refreshLibrary() {
+  const list = Flare.search($("query").value).filter((e) =>
+    [
+      ["shape", "id"],
+      ["element", "fusion"],
+      ["path", "motion"],
+    ].every(([k, v]) => !$(k).value || $(k).value === e[v]),
+  );
+  // Interleave families in the gallery instead of showing near neighbors first.
+  list.sort(
+    (a, b) =>
+      ((Number(a.code.slice(2)) * 137) % 1000) -
+      ((Number(b.code.slice(2)) * 137) % 1000),
+  );
+  const total = Math.max(1, Math.ceil(list.length / 12));
+  page = Math.min(page, total - 1);
+  $("results").textContent = list.length + " / 1,000";
+  $("page").textContent = page + 1 + " / " + total;
+  $("back").disabled = page === 0;
+  $("more").disabled = page === total - 1;
+  $("cards").replaceChildren();
+  hover = null;
+  if (!list.length)
+    $("cards").textContent = say(
+      "조건에 맞는 스킬이 없습니다.",
+      "No matching presets.",
+    );
+  for (const item of list.slice(12 * page, 12 * page + 12)) {
+    const b = document.createElement("button"),
+      pic = canvas(180),
+      code = document.createElement("small"),
+      project = Flare.build(item.code);
+    code.textContent = item.code;
+    b.append(code, pic, item[en ? "en" : "ko"]);
+    const paint = (i) => {
+      const ctx = pic.getContext("2d");
+      ctx.clearRect(0, 0, 180, 180);
+      draw(ctx, project, i / 32, 180);
+    };
+    paint(13);
+    b.onmouseenter = b.onfocus = () => {
+      hover = paint;
+    };
+    b.onmouseleave = b.onblur = () => {
+      if (hover === paint) hover = null;
+      paint(13);
+    };
+    b.onclick = () => {
+      prior = { p, active, n, img };
+      $("restore").hidden = false;
+      p = project;
+      active = n = 0;
+      img = null;
+      setup();
+      $("catalog").close();
+      play(true);
+    };
+    $("cards").append(b);
+  }
+}
+setInterval(() => {
+  if (hover && $("catalog").open)
+    hover(Math.floor(performance.now() * 0.024) % 32);
+}, 1000 / 24);
+$("restore").onclick = () => {
+  if (!prior) return;
+  ({ p, n, active, img } = prior);
+  prior = null;
+  $("restore").hidden = true;
+  setup();
+};
+$("library").onclick = () => {
+  for (const [k, arr, ko, eng] of [
+    ["shape", all, "기본 효과", "Shape"],
+    ["element", Flare.fusions, "속성 합성", "Fusion"],
+    ["path", Flare.motions, "이동 방식", "Motion"],
+  ]) {
+    const selected = $(k).value;
+    $(k).replaceChildren(
+      new Option(say(ko, eng), ""),
+      ...arr.map((e) => new Option(e[en ? 2 : 1], e[0])),
+    );
+    $(k).value = selected;
+  }
+  $("query").placeholder = say(
+    "이름 또는 코드 검색 · 뇌염, SF0123",
+    "Search name or code · plasma, SF0123",
+  );
+  refreshLibrary();
+  $("catalog").showModal();
+  $("query").focus();
+};
+for (const k of ["query", "shape", "element", "path"])
+  $(k).oninput = () => {
+    page = 0;
+    refreshLibrary();
+  };
+$("back").onclick = () => {
+  page--;
+  refreshLibrary();
+};
+$("more").onclick = () => {
+  page++;
+  refreshLibrary();
+};
+$("close").onclick = () => $("catalog").close();

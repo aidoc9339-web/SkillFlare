@@ -20,10 +20,38 @@
     ["전설", "Legendary", "#ffb853"],
     ["신화", "Mythic", "#ff799d"],
   ];
-const elements=[['fire','화염','Fire','#ff7735'],['ice','얼음','Ice','#51ddff'],['bolt','번개','Bolt','#ffe66d'],['void','암흑','Void','#be65ff'],['leaf','자연','Nature','#5affb3']]
-const fusions=[['steam','증기 폭풍','Steam',0,1],['plasma','뇌염','Plasma',0,2],['eclipse','흑염','Eclipse',0,3],['bloom','홍련','Ember bloom',0,4],['storm','빙뢰','Frost storm',1,2],['obsidian','흑빙','Black ice',1,3],['lotus','설련','Snow lotus',1,4],['rift','공허뢰','Rift',2,3],['thorn','가시 번개','Thunder thorn',2,4],['venom','독무','Venom',3,4]]
-const motions=[['still','고정','Still'],['sweep','횡단','Sweep'],['fall','강하','Fall'],['rise','상승','Rise'],['orbit','공전','Orbit'],['dash','돌진','Dash'],['spiral','나선','Spiral'],['pulse','맥동','Pulse'],['spin','회전','Spin'],['arc','포물선','Arc']]
-function num(v, k, d, lo, hi) {
+  const elements = [
+    ["fire", "화염", "Fire", "#ff7735"],
+    ["ice", "얼음", "Ice", "#51ddff"],
+    ["bolt", "번개", "Bolt", "#ffe66d"],
+    ["void", "암흑", "Void", "#be65ff"],
+    ["leaf", "자연", "Nature", "#5affb3"],
+  ];
+  const fusions = [
+    ["steam", "증기 폭풍", "Steam", 0, 1],
+    ["plasma", "뇌염", "Plasma", 0, 2],
+    ["eclipse", "흑염", "Eclipse", 0, 3],
+    ["bloom", "홍련", "Ember bloom", 0, 4],
+    ["storm", "빙뢰", "Frost storm", 1, 2],
+    ["obsidian", "흑빙", "Black ice", 1, 3],
+    ["lotus", "설련", "Snow lotus", 1, 4],
+    ["rift", "공허뢰", "Rift", 2, 3],
+    ["thorn", "가시 번개", "Thunder thorn", 2, 4],
+    ["venom", "독무", "Venom", 3, 4],
+  ];
+  const motions = [
+    ["still", "고정", "Still"],
+    ["sweep", "횡단", "Sweep"],
+    ["fall", "강하", "Fall"],
+    ["rise", "상승", "Rise"],
+    ["orbit", "공전", "Orbit"],
+    ["dash", "돌진", "Dash"],
+    ["spiral", "나선", "Spiral"],
+    ["pulse", "맥동", "Pulse"],
+    ["spin", "회전", "Spin"],
+    ["arc", "포물선", "Arc"],
+  ];
+  function num(v, k, d, lo, hi) {
     const n = v[k] ?? d;
     if (!Number.isInteger(n) || n < lo || n > hi)
       throw Error(k + " " + lo + "–" + hi);
@@ -34,13 +62,18 @@ function num(v, k, d, lo, hi) {
     if (!def) throw Error("Unknown preset");
     const p = {
       id: def[0],
-fusion:v.fusion??'none',motion:v.motion??'still',
+      fusion: v.fusion ?? "none",
+      motion: v.motion ?? "still",
       color: v.color ?? def[3],
       visible: v.visible ?? true,
       blend: v.blend ?? "lighter",
       size: v.size ?? 90,
     };
-if(!motions.some(m=>m[0]===p.motion)||p.fusion!=='none'&&!fusions.some(x=>x[0]===p.fusion))throw Error('Unknown motion or fusion')
+    if (
+      !motions.some((m) => m[0] === p.motion) ||
+      (p.fusion !== "none" && !fusions.some((x) => x[0] === p.fusion))
+    )
+      throw Error("Unknown motion or fusion");
     if (typeof p.color !== "string" || !/^#[0-9a-f]{6}$/i.test(p.color))
       throw Error("Use #rrggbb");
     if (
@@ -149,17 +182,40 @@ if(!motions.some(m=>m[0]===p.motion)||p.fusion!=='none'&&!fusions.some(x=>x[0]==
     c.save();
     c.translate(side / 2, side / 2);
     c.scale((side * p.size) / 51200, (side * p.size) / 51200);
-    switch(p.motion){
-case 'sweep':c.translate(270*t-135,30*Math.sin(a));break
-case 'fall':c.translate(0,280*t*t-140);break
-case 'rise':c.translate(25*Math.sin(a*2),130-260*t);break
-case 'orbit':c.translate(80*Math.cos(a),80*Math.sin(a));break
-case 'dash':c.translate(140*Math.tanh(7*(t-.5)),60-120*t);c.rotate(-.35);break
-case 'spiral':c.translate(110*(1-t)*Math.cos(2*a),110*(1-t)*Math.sin(2*a));c.rotate(a);break
-case 'pulse':c.scale(.56+.54*u,.56+.54*u);break
-case 'spin':c.rotate(-a);break
-case 'arc':c.translate(260*t-130,75-180*Math.sin(t*Math.PI));break
-}
+    switch (p.motion) {
+      case "sweep":
+        c.translate(270 * t - 135, 30 * Math.sin(a));
+        break;
+      case "fall":
+        c.translate(0, 280 * t * t - 140);
+        break;
+      case "rise":
+        c.translate(25 * Math.sin(a * 2), 130 - 260 * t);
+        break;
+      case "orbit":
+        c.translate(80 * Math.cos(a), 80 * Math.sin(a));
+        break;
+      case "dash":
+        c.translate(140 * Math.tanh(7 * (t - 0.5)), 60 - 120 * t);
+        c.rotate(-0.35);
+        break;
+      case "spiral":
+        c.translate(
+          110 * (1 - t) * Math.cos(2 * a),
+          110 * (1 - t) * Math.sin(2 * a),
+        );
+        c.rotate(a);
+        break;
+      case "pulse":
+        c.scale(0.56 + 0.54 * u, 0.56 + 0.54 * u);
+        break;
+      case "spin":
+        c.rotate(-a);
+        break;
+      case "arc":
+        c.translate(260 * t - 130, 75 - 180 * Math.sin(t * Math.PI));
+        break;
+    }
     c.rotate((p.angle * tau) / 360);
     c.globalCompositeOperation = "lighter";
     function glow(x, y, R, b = 0.5, color = col) {
@@ -255,35 +311,114 @@ case 'arc':c.translate(260*t-130,75-180*Math.sin(t*Math.PI));break
       }
     }
     // Each rank adds motion at a different radius. Keep the core silhouette readable.
-    const fusionIndex=fusions.findIndex(e=>e[0]===p.fusion)
-    if(fusionIndex>=0){
-      const pair=fusions[fusionIndex]
-      for(let k=0;k<2;k++){
-        const type=pair[k+3],color=elements[type][3],count=5+type
-        for(let i=0;i<count;i++){
-          c.save()
-          const theta=tau*i/count+(k?1:-1)*a+fusionIndex*.29
-          c.rotate(theta)
-          const R=144+32*Math.cos(a*2+tau*i/count)+k*28
-          glow(R,0,42,.64,color)
-          switch(type){
-          case 0:
-            path([[R-12,10],[R-28,-34],[R-19,-27],[R-30,-76],[R+8,-32],[R+11,4],[R,18]],1,.82,color,true)
-            path([[R-2,9],[R-10,-35],[R+6,-9]],1,.93,'#ffe797',true);break
-          case 1:
-            path([[R-22,0],[R,-12],[R+45,0],[R,12],[R-22,0]],2,.93,color)
-            path([[R-21,0],[R+43,0],[R,-11]],1,.62,color,true);break
-          case 2:{
-            const pts=Array.from({length:15},(_,j)=>polar(R+11*Math.sin(j*19+5*a+i),j*.048))
-            path(pts,5,.42,color);path(pts,1.5,1,color);break}
-          case 3:
-            for(let j=0;j<4;j++)arc(R+j*3,-.56,.48,3,.7-j*.13,color)
-            star(R,0,13);break
-          case 4:
-            path([[R-28,0],[R-6,-19],[R+25,-16],[R+49,0],[R+15,11],[R-6,14]],1,.69,color,true)
-            path([[R-28,0],[R+41,-1]],1.7,.9,ice);break
+    const fusionIndex = fusions.findIndex((e) => e[0] === p.fusion);
+    if (fusionIndex >= 0) {
+      const pair = fusions[fusionIndex];
+      for (let k = 0; k < 2; k++) {
+        const type = pair[k + 3],
+          color = elements[type][3],
+          count = 5 + type;
+        for (let i = 0; i < count; i++) {
+          c.save();
+          const theta =
+            (tau * i) / count + (k ? 1 : -1) * a + fusionIndex * 0.29;
+          c.rotate(theta);
+          const R = 144 + 32 * Math.cos(a * 2 + (tau * i) / count) + k * 28;
+          glow(R, 0, 42, 0.64, color);
+          switch (type) {
+            case 0:
+              path(
+                [
+                  [R - 12, 10],
+                  [R - 28, -34],
+                  [R - 19, -27],
+                  [R - 30, -76],
+                  [R + 8, -32],
+                  [R + 11, 4],
+                  [R, 18],
+                ],
+                1,
+                0.82,
+                color,
+                true,
+              );
+              path(
+                [
+                  [R - 2, 9],
+                  [R - 10, -35],
+                  [R + 6, -9],
+                ],
+                1,
+                0.93,
+                "#ffe797",
+                true,
+              );
+              break;
+            case 1:
+              path(
+                [
+                  [R - 22, 0],
+                  [R, -12],
+                  [R + 45, 0],
+                  [R, 12],
+                  [R - 22, 0],
+                ],
+                2,
+                0.93,
+                color,
+              );
+              path(
+                [
+                  [R - 21, 0],
+                  [R + 43, 0],
+                  [R, -11],
+                ],
+                1,
+                0.62,
+                color,
+                true,
+              );
+              break;
+            case 2: {
+              const pts = Array.from({ length: 15 }, (_, j) =>
+                polar(R + 11 * Math.sin(j * 19 + 5 * a + i), j * 0.048),
+              );
+              path(pts, 5, 0.42, color);
+              path(pts, 1.5, 1, color);
+              break;
+            }
+            case 3:
+              for (let j = 0; j < 4; j++)
+                arc(R + j * 3, -0.56, 0.48, 3, 0.7 - j * 0.13, color);
+              star(R, 0, 13);
+              break;
+            case 4:
+              path(
+                [
+                  [R - 28, 0],
+                  [R - 6, -19],
+                  [R + 25, -16],
+                  [R + 49, 0],
+                  [R + 15, 11],
+                  [R - 6, 14],
+                ],
+                1,
+                0.69,
+                color,
+                true,
+              );
+              path(
+                [
+                  [R - 28, 0],
+                  [R + 41, -1],
+                ],
+                1.7,
+                0.9,
+                ice,
+              );
+              break;
           }
-          c.restore()
+          c.restore();
         }
       }
     }
@@ -627,11 +762,23 @@ case 'arc':c.translate(260*t-130,75-180*Math.sin(t*Math.PI));break
     }
     c.restore();
   }
-function enhance(input,index,changes){
- const p=recipe(input)
- if(!Number.isInteger(index)||!p.layers[index])throw Error("Layer index out of range")
- p.layers[index]=track({...p.layers[index],...changes})
- return p
-}
-  root.Flare = { all, recipe, draw, tiers, track, range,enhance,elements,fusions,motions };
+  function enhance(input, index, changes) {
+    const p = recipe(input);
+    if (!Number.isInteger(index) || !p.layers[index])
+      throw Error("Layer index out of range");
+    p.layers[index] = track({ ...p.layers[index], ...changes });
+    return p;
+  }
+  root.Flare = {
+    all,
+    recipe,
+    draw,
+    tiers,
+    track,
+    range,
+    enhance,
+    elements,
+    fusions,
+    motions,
+  };
 })(globalThis);

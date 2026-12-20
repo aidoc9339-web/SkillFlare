@@ -1,4 +1,5 @@
 import "./engine.js";
+import "./catalog.js";
 import { createCanvas } from "@napi-rs/canvas";
 export const { recipe, all, draw } = globalThis.Flare;
 export function render(input, frame = null) {

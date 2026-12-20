@@ -570,8 +570,115 @@
     .panel > .row {
       flex-wrap: wrap;
     }
-  .fusion{margin-top:9px;gap:5px}.fusion select{min-width:0;flex:1;padding:6px;font-size:12px}#mix{color:#80e7ff;font-size:12px;min-width:44%}#controls>div{margin:10px 0}
-</style>
+    .fusion {
+      margin-top: 9px;
+      gap: 5px;
+    }
+    .fusion select {
+      min-width: 0;
+      flex: 1;
+      padding: 6px;
+      font-size: 12px;
+    }
+    #mix {
+      color: #80e7ff;
+      font-size: 12px;
+      min-width: 44%;
+    }
+    #controls > div {
+      margin: 10px 0;
+    }
+
+    #library {
+      background: #292140;
+      color: #d1c0ff;
+      border-color: #665396;
+      font-weight: 600;
+    }
+    #catalog {
+      width: min(960px, 96vw);
+      padding: 22px;
+      background: #121520;
+      color: #edf2ff;
+      border: 1px solid #434563;
+      border-radius: 16px;
+      box-shadow: 0 32px 120px #000b;
+    }
+    #catalog::backdrop {
+      background: #040612c9;
+      backdrop-filter: blur(7px);
+    }
+    #filters {
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    #query {
+      min-width: 140px;
+      flex: 1;
+      background: #0b0d16;
+      padding: 11px;
+      border: 1px solid #454960;
+      border-radius: 8px;
+      color: white;
+    }
+    #cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    #cards button {
+      position: relative;
+      white-space: normal;
+      font-size: 12px;
+      background: radial-gradient(ellipse at top, #162039, #0a0d17 75%);
+      border-color: #343748;
+      padding: 6px 5px 12px;
+    }
+    #cards button:hover,
+    #cards button:focus {
+      border-color: #b398ff;
+      box-shadow: inset 0 0 20px #aa88ff22;
+    }
+    #cards canvas {
+      display: block;
+      margin: auto;
+      width: min(100%, 16vh);
+      height: auto;
+    }
+    #cards small {
+      position: absolute;
+      top: 7px;
+      left: 8px;
+      font: 10px monospace;
+      color: #a7aeca;
+    }
+    @media (max-width: 940px) {
+      header {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 10px;
+      }
+      #cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 610px) {
+      #cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #filters select {
+        padding: 6px;
+        max-width: 30%;
+      }
+      #query {
+        flex-basis: 100%;
+      }
+      #catalog {
+        padding: 11px;
+      }
+    }
+  </style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
       <path fill="#b9a2ff" d="M18 0 1 22l12-2-3 18 21-25-14 3z" />
@@ -579,8 +686,10 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO 0.3</b>
-    <button class="push" id="lang">EN</button
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 1.0</b>
+    <button id="library" data-en="✦  1,000 presets">✦ 프리셋 1,000</button
+    ><button hidden id="restore" data-en="Previous project">이전 작업</button
+    ><button class="push" id="lang">EN</button
     ><label class="btn"
       ><span data-en="Open JSON">JSON 열기</span
       ><input type="file" hidden id="load" accept=".json"
@@ -654,7 +763,16 @@
         <b data-en="Layer properties">레이어 설정</b
         ><button class="push" id="reset" data-en="Reset">초기화</button>
       </div>
-      <div id="tiers"></div><div class="row fusion"><select id="a" aria-label="Element A"></select> + <select id="b" aria-label="Element B"></select></div><div class="row fusion"><b id="mix"></b><select id="motion" class="push" aria-label="Motion"></select></div>
+      <div id="tiers"></div>
+      <div class="row fusion">
+        <select id="a" aria-label="Element A"></select>
+        +
+        <select id="b" aria-label="Element B"></select>
+      </div>
+      <div class="row fusion">
+        <b id="mix"></b
+        ><select id="motion" class="push" aria-label="Motion"></select>
+      </div>
       <hr />
       <div class="row">
         <span data-en="Color">색상</span><output class="push" id="hex"></output
@@ -675,5 +793,28 @@
     </aside>
   </main>
   <script src="engine.js"></script>
+  <dialog id="catalog">
+    <div class="row">
+      <h2 data-en="Skill library">스킬 도감</h2>
+      <small id="results"></small
+      ><button class="push" id="close" aria-label="Close">✕</button>
+    </div>
+    <div class="row" id="filters">
+      <input type="search" id="query" aria-label="Search" /><select
+        id="shape"
+        aria-label="Shape"
+      ></select
+      ><select id="element" aria-label="Fusion"></select
+      ><select id="path" aria-label="Motion"></select>
+    </div>
+    <div id="cards"></div>
+    <div class="row">
+      <small data-en="Pick to edit · Previous project restores the last switch"
+        >선택하면 편집기에 열립니다. 이전 작업 버튼으로 복원하세요.</small
+      ><button class="push" id="back">‹</button
+      ><span id="page" class="num"></span><button id="more">›</button>
+    </div>
+  </dialog>
+  <script src="catalog.js"></script>
   <script src="studio.js"></script>
 </html>

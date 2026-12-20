@@ -46,10 +46,28 @@ test("real stdio MCP round trip", async () => {
     new StdioClientTransport({ command: process.execPath, args: ["mcp.mjs"] }),
   );
   try {
-    const options=await client.callTool({name:'skillflare_options',arguments:{}})
- assert.equal(JSON.parse(options.content[0].text).fusions.length,10)
- const change=await client.callTool({name:'skillflare_enhance',arguments:{project:{layers:[{id:'nova'},{id:'bolt'}]},index:1,changes:{tier:3,fusion:'rift'}}})
- assert.equal(JSON.parse(change.content[0].text).layers[1].fusion,'rift')
+    const options = await client.callTool({
+      name: "skillflare_options",
+      arguments: {},
+    });
+    assert.equal(JSON.parse(options.content[0].text).fusions.length, 10);
+    const change = await client.callTool({
+      name: "skillflare_enhance",
+      arguments: {
+        project: { layers: [{ id: "nova" }, { id: "bolt" }] },
+        index: 1,
+        changes: { tier: 3, fusion: "rift" },
+      },
+    });
+    assert.equal(JSON.parse(change.content[0].text).layers[1].fusion, "rift");
+    const search = await client.callTool({
+      name: "skillflare_search",
+      arguments: { query: "SF0123" },
+    });
+    assert.deepEqual(
+      JSON.parse(search.content[0].text).project,
+      Flare.build("SF0123"),
+    );
     const result = await client.callTool({
       name: "skillflare_preview",
       arguments: { id: "blade", color: "#ff0055", frame: 3 },
@@ -116,4 +134,27 @@ test("six distinct ranks and bounded timeline", () => {
     render({ layers }, 6).png,
     render({ layers: [...layers].reverse() }, 6).png,
   );
+});
+test("catalog search, legacy settings, and engine descriptors", async () => {
+  const { adapters } = await import("./engines/export.mjs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  assert.equal(Flare.search("뇌염").length, 100);
+  assert.equal(new Set(Flare.catalog.map((x) => x.code)).size, 1000);
+  const temp = mkdtempSync(join(tmpdir(), "skillflare-test-"));
+  try {
+    const p = Flare.build("SF1000");
+    const { manifest } = render(p);
+    adapters(temp, manifest);
+    const ue = JSON.parse(read(join(temp, "Effect.paper2dsprites"), "utf8"));
+    assert.equal(ue.frames.length, 32);
+    assert.deepEqual(ue.frames[31].frame, { x: 256, y: 1280, w: 256, h: 256 });
+    assert.equal(
+      read(join(temp, "Effect.tres"), "utf8").match(/region = Rect2/g).length,
+      32,
+    );
+  } finally {
+    rmSync(temp, { recursive: true });
+  }
 });

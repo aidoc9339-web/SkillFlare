@@ -2,11 +2,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { render, all } from "./render.mjs";
-const server = new McpServer({ name: "skillflare", version: "0.5.0" });
+const server = new McpServer({ name: "skillflare", version: "1.0.0" });
 const number = (lo, hi) => z.number().int().min(lo).max(hi).optional();
 const id = z.enum(all.map((a) => a[0]));
 const extra = {
- fusion:z.enum(['none',...Flare.fusions.map(x=>x[0])]).optional(),motion:z.enum(Flare.motions.map(x=>x[0])).optional(),
+  fusion: z.enum(["none", ...Flare.fusions.map((x) => x[0])]).optional(),
+  motion: z.enum(Flare.motions.map((x) => x[0])).optional(),
   tier: number(0, 5),
   end: number(1, 100),
   opacity: number(0, 100),
@@ -71,7 +72,58 @@ server.registerTool(
     };
   },
 );
-const text=data=>({content:[{type:'text',text:JSON.stringify(data)}]})
-server.registerTool('skillflare_options',{description:'List available effect IDs, fusions, ranks and motions in Korean and English.',inputSchema:{},annotations:{readOnlyHint:true,openWorldHint:false}},()=>text({effects:all,fusions:Flare.fusions,ranks:Flare.tiers,motions:Flare.motions}))
-server.registerTool('skillflare_enhance',{description:'Modify one zero-based layer and return the new project without writing files.',inputSchema:{project:z.object({layers:z.array(layer).min(1).max(8),fps:number(6,48),frames:number(8,48)}),index:z.number().int().min(0).max(7),changes:layer.partial()},annotations:{readOnlyHint:true,openWorldHint:false}},({project,index,changes})=>text(Flare.enhance(project,index,changes)))
+const text = (data) => ({
+  content: [{ type: "text", text: JSON.stringify(data) }],
+});
+server.registerTool(
+  "skillflare_options",
+  {
+    description:
+      "List available effect IDs, fusions, ranks and motions in Korean and English.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  () =>
+    text({
+      effects: all,
+      fusions: Flare.fusions,
+      ranks: Flare.tiers,
+      motions: Flare.motions,
+    }),
+);
+server.registerTool(
+  "skillflare_enhance",
+  {
+    description:
+      "Modify one zero-based layer and return the new project without writing files.",
+    inputSchema: {
+      project: z.object({
+        layers: z.array(layer).min(1).max(8),
+        fps: number(6, 48),
+        frames: number(8, 48),
+      }),
+      index: z.number().int().min(0).max(7),
+      changes: layer.partial(),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  ({ project, index, changes }) => text(Flare.enhance(project, index, changes)),
+);
+server.registerTool(
+  "skillflare_search",
+  {
+    description:
+      "Find SkillFlare presets by code, English/Korean keyword or effect. Exact codes also return an editable project.",
+    inputSchema: { query: z.string().max(120), offset: number(0, 999) },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  ({ query, offset = 0 }) => {
+    const matches = Flare.search(query);
+    return text({
+      count: matches.length,
+      items: matches.slice(offset, offset + 20),
+      project: matches.length === 1 ? Flare.build(matches[0].code) : undefined,
+    });
+  },
+);
 await server.connect(new StdioServerTransport());

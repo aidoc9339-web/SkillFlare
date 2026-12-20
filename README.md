@@ -1,10 +1,18 @@
-# SkillFlare · 0.2.0
+# SkillFlare · 1.0.0
 
-**2D 전투 이펙트 편집기** · [English](#english) · [MIT](LICENSE)
+**Offline 2D spell effects editor · 1,000 procedural presets · Unity / Godot / Unreal Engine**
 
-![같은 월광 참격의 강화 등급 비교](docs/ranks.gif)
+[Download ZIP](https://github.com/aidoc9339-web/SkillFlare/releases/latest) · [엔진별 가져오기 / Engine imports](engines/README.md) · [English](#english) · [MIT](LICENSE)
 
-[기본 효과 10종](docs/effects.gif) · [신화 등급 예제](mythic.json) · [v0.1 호환 예제](example.json)
+![Ten animated effects from the library](docs/fusion.gif)
+
+압축을 풀고 **index.html**을 열면 바로 편집할 수 있습니다. **프리셋 1,000**에서 이름, 속성 또는 코드를 검색하세요. 예를 들어 **뇌염**을 검색하고 **월광 참격**과 **공전**을 고르세요. 프리셋을 선택하면 기존 작업은 한 번만 복원할 수 있으므로 중요한 설정은 먼저 JSON으로 저장하세요.
+
+![Skill library](docs/library.png)
+
+10개 기본 효과에 10개 속성 조합과 10개 이동 방식을 적용해 **1,000개 조합 프리셋**을 만듭니다. 각 조합은 주 효과와 시간차를 둔 추가 효과로 구성됩니다. 색상과 강화 등급은 개수에 포함하지 않습니다.
+
+[6단계 강화 비교](docs/ranks.gif) · [기본 효과 10종](docs/effects.gif) · [신화 등급 예제](mythic.json) · [v0.1 호환 예제](example.json)
 
 ## 첫 번째 스킬 만들기
 
@@ -18,19 +26,11 @@
 
 ![Studio 편집 화면](docs/studio.png)
 
-## 개발 로드맵
+## 속성 합성과 엔진 출력
 
-| 버전 | 목표 |
-|---|---|
-| v0.2 | 실시간 편집기, 다중 레이어 타임라인, 6단계 강화 |
-| v0.3 | 기존 스킬 강화 기능 확장 및 속성 합성 |
-| v0.4 | Codex·Claude Code·Antigravity 스킬과 MCP 연동 고도화 |
-| v0.5 | Unity·Godot·Unreal Engine 전용 연동 |
-| v1.0 | 스킬 1,000종 이상과 공식 오픈소스 배포 |
+선택한 레이어의 두 속성 메뉴에서 서로 다른 원소를 골라 보세요. 화염과 번개는 뇌염, 얼음과 암흑은 흑빙으로 합쳐집니다. 이동 방식을 바꾸면 중심점과 궤적이 달라집니다. 이동 중 화면을 벗어나는 효과는 크기를 줄이세요.
 
-v0.2에서는 PNG 시트와 CLI의 JSON 아틀라스를 제공합니다. v0.5의 목표는 세 엔진에서 시트를 프레임으로 나누고 재생 속도와 순서를 적용하는 과정을 자동화하는 것입니다.
-
-현재 기본 효과는 10종입니다. 등급과 색상 변형을 별도 스킬로 집계하지 않습니다.
+**게임 엔진용**으로는 JSON 저장 후 아래 CLI의 render 명령을 사용합니다. [Unity AnimationClip, Godot SpriteFrames, Unreal Paper2D Flipbook 안내](engines/README.md)를 참고하세요. 브라우저에서 불러온 PNG 원본은 설정에 포함되지 않습니다. 필요하면 같은 설정의 PNG Sheet를 내려받아 CLI의 sheet.png를 대체하세요.
 
 ## Codex · Claude Code · Antigravity
 
@@ -46,6 +46,9 @@ Node.js 22 이상을 사용하세요. ZIP으로 받았다면 프로젝트 폴더
 npm ci --ignore-scripts
 npm test
 node cli.mjs list
+node cli.mjs search plasma
+node cli.mjs render SF0123 Aurora
+node cli.mjs config
 node cli.mjs render example.json out
 node cli.mjs render heal out-heal
 ```
@@ -60,11 +63,11 @@ node cli.mjs render heal out-heal
 {"command":"node","args":["C:/Projects/SkillFlare/mcp.mjs"]}
 ```
 
-서버는 파일을 쓰지 않는 skillflare_preview 도구 하나를 제공합니다. 예를 들어 `{"id":"nova","frame":10}`은 0부터 세는 11번째 프레임 PNG와 설정을 반환합니다. 전체 시트 저장은 CLI를 사용하세요. 서버 자동 등록이나 계정 연결은 수행하지 않습니다.
+node cli.mjs config 명령으로 현재 설치 위치에 맞는 JSON과 TOML 설정 예시를 출력하세요. 서버는 파일을 쓰지 않는 네 가지 도구를 제공합니다. skillflare_search로 코드를 검색하고, skillflare_options로 선택지를 확인하고, skillflare_enhance로 한 레이어를 변경하고, skillflare_preview로 미리 볼 수 있습니다. 예를 들어 `{"id":"nova","frame":10}`은 0부터 세는 11번째 프레임 PNG와 설정을 반환합니다. 전체 시트 저장은 CLI를 사용하세요. 서버 자동 등록이나 계정 연결은 수행하지 않습니다.
 
 ## English
 
-Open **index.html** locally and click **EN**. Load **example.json** for a cross cut followed by lightning. Load mythic.json for the layered demo. Select a track and choose one of six ranks. Drag clips or their edges to move or trim them. First and Last use one-based inclusive frame numbers. Stack up to eight layers, rendered from the top row down. A still PNG can sit beneath the effects in Studio. Save the recipe separately and reattach the still after reloading. Export a transparent frame or a six-column sheet. The grid is preview-only.
+Extract the ZIP and open **index.html** locally and click **EN**. Open **1,000 presets** to filter by shape, elemental fusion and motion. The library combines 10 shapes × 10 fusions × 10 paths, without counting palette or rank changes. Hover a card to animate it. Load **example.json** for a cross cut followed by lightning. Load mythic.json for the layered demo. Select a track and choose one of six ranks. Drag clips or their edges to move or trim them. First and Last use one-based inclusive frame numbers. Stack up to eight layers, rendered from the top row down. A still PNG can sit beneath the effects in Studio. Save the recipe separately and reattach the still after reloading. Export a transparent frame or a six-column sheet. The grid is preview-only.
 
 Open this repository as the workspace in Codex, Claude Code or Antigravity. Install CLI dependencies with Node 22+ using the commands above. Ask the agent to use SkillFlare to edit a copy of example.json and render into a fresh directory. Each CLI export includes a PNG, a recipe and a JSON atlas with top-left pixel coordinates and millisecond durations. The optional stdio server runs with node and the absolute path to mcp.mjs. It returns a single PNG preview and recipe via skillflare_preview.
 
@@ -75,6 +78,7 @@ The project contains frames, fps and an array named layers. All other fields bel
 | id | nova, slash, fire, bolt, heal, void, shield, comet, blade, star |
 | color | #RRGGBB |
 | start, end | 0–99%, 1–100%, end exclusive and greater than start |
+| fusion, motion | see node cli.mjs list, defaults none and still |
 | visible, blend | boolean, lighter / source-over / screen |
 | tier, opacity | 0–5, 0–100% |
 | x, y | −128 to 128 pixels on each axis |
@@ -82,7 +86,7 @@ The project contains frames, fps and an array named layers. All other fields bel
 | size, angle | 20–120%, −180 to 180 degrees |
 | frames, fps | 8–48 frames, 6–48 frames per second |
 
-Numeric fields except size are integers. Previews use the browser canvas, while the CLI uses a native canvas backend. Antialiasing may differ. Dedicated Unity, Godot and Unreal Engine integration is planned for v0.5. This version creates visual assets only. Timing, damage and collision logic belong in your game.
+Numeric fields except size are integers. Previews use the browser canvas, while the CLI uses a native canvas backend. Antialiasing may differ. See [engine imports](engines/README.md) for Unity, Godot and Unreal Engine. The optional CLI command `node audit.mjs` checks all 32,000 preview frames at 64 px and rejects duplicate sequences. This version creates visual assets only. Timing, damage and collision logic belong in your game.
 
 ## License
 
