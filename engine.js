@@ -12,59 +12,124 @@
     ["blade", "질풍 연격", "Cross cut", "#36efe8"],
     ["star", "별빛 섬광", "Star flare", "#ffe4a0"],
   ];
-  function recipe(v = {}) {
-    const def = all.find((a) => a[0] === (v.id ?? "nova"));
+  const tiers = [
+    ["일반", "Common", "#a9b6cf"],
+    ["고급", "Fine", "#52eabc"],
+    ["희귀", "Rare", "#60bdff"],
+    ["영웅", "Epic", "#c094ff"],
+    ["전설", "Legendary", "#ffb853"],
+    ["신화", "Mythic", "#ff799d"],
+  ];
+  function num(v, k, d, lo, hi) {
+    const n = v[k] ?? d;
+    if (!Number.isInteger(n) || n < lo || n > hi)
+      throw Error(k + " " + lo + "–" + hi);
+    return n;
+  }
+  function track(v) {
+    const def = all.find((a) => a[0] === v.id);
     if (!def) throw Error("Unknown preset");
-    const p = { id: def[0], color: v.color ?? def[3] };
-    if (!/^#[0-9a-f]{6}$/i.test(p.color)) throw Error("Use #rrggbb");
-    for (const [k, d, lo, hi] of [
+    const p = {
+      id: def[0],
+      color: v.color ?? def[3],
+      visible: v.visible ?? true,
+      blend: v.blend ?? "lighter",
+      size: v.size ?? 90,
+    };
+    if (typeof p.color !== "string" || !/^#[0-9a-f]{6}$/i.test(p.color))
+      throw Error("Use #rrggbb");
+    if (
+      typeof p.visible !== "boolean" ||
+      !["lighter", "source-over", "screen"].includes(p.blend)
+    )
+      throw Error("Invalid layer");
+    if (!Number.isFinite(p.size) || p.size < 20 || p.size > 120)
+      throw Error("Size 20–120");
+    for (const args of [
       ["power", 78, 0, 100],
       ["particles", 56, 0, 120],
-      ["size", 90, 40, 120],
-      ["frames", 24, 8, 48],
-      ["fps", 20, 6, 48],
-      ["start", 0, 0, 60],
+      ["start", 0, 0, 99],
+      ["end", 100, 1, 100],
       ["angle", 0, -180, 180],
-    ]) {
-      const n = v[k] ?? d;
-      if (!Number.isInteger(n) || n < lo || n > hi)
-        throw Error(k + " " + lo + "–" + hi);
-      p[k] = n;
-    }
-    if (v.overlay) {
-      if (typeof v.overlay !== "string") throw Error("Invalid overlay");
-      const secondary = recipe({
-        id: v.overlay,
-        color: v.tint,
-        start: v.delay ?? 30,
-      });
-      p.overlay = secondary.id;
-      p.tint = secondary.color;
-      p.delay = secondary.start;
-    }
+      ["tier", 0, 0, 5],
+      ["opacity", 100, 0, 100],
+      ["x", 0, -128, 128],
+      ["y", 0, -128, 128],
+    ])
+      p[args[0]] = num(v, ...args);
+    if (p.start >= p.end) throw Error("Start must precede end");
     return p;
   }
+  function recipe(v = {}) {
+    if (!v || typeof v !== "object" || Array.isArray(v))
+      throw Error("Expected recipe");
+    const frames = num(v, "frames", 24, 8, 48),
+      fps = num(v, "fps", 20, 6, 48);
+    let layers;
+    if (v.layers !== undefined) {
+      if (!Array.isArray(v.layers) || !v.layers.length || v.layers.length > 8)
+        throw Error("1–8 layers");
+      layers = v.layers.map(track);
+    } else {
+      const base = track({ id: "nova", ...v });
+      layers = [base];
+      if (v.overlay)
+        layers.push(
+          track({
+            ...base,
+            id: v.overlay,
+            color: v.tint,
+            start: v.delay ?? 30,
+            size: Math.max(20, base.size * 0.83),
+            particles: Math.floor(base.particles * 0.5),
+          }),
+        );
+    }
+    return { frames, fps, layers };
+  }
   const tau = Math.PI * 2;
-  function draw(c, p, t, side) {
-    layer(c, p, t, side);
-    if (p.overlay)
-      layer(
-        c,
-        {
-          ...p,
-          id: p.overlay,
-          color: p.tint,
-          start: p.delay,
-          size: p.size * 0.83,
-          particles: Math.floor(p.particles * 0.5),
-        },
-        t,
-        side,
-      );
+  // Quantize to the first included frame; sub-frame clips still get one sample.
+  function range(p, count) {
+    const first = Math.min(count - 1, Math.ceil((p.start * count) / 100));
+    return [first, Math.max(first, Math.ceil((p.end * count) / 100) - 1)];
+  }
+  const buffers = new WeakMap();
+  function draw(c, project, t, side) {
+    for (const p of project.layers) {
+      const [first, last] = range(p, project.frames);
+      const index = Math.floor(t * project.frames + 1e-8);
+      if (!p.visible || !p.opacity || index < first || index > last) continue;
+      const local = (t - p.start / 100) / (p.end / 100 - p.start / 100);
+      if (p.opacity === 100 && p.blend === "lighter") {
+        c.save();
+        c.translate((p.x * side) / 256, (p.y * side) / 256);
+        layer(c, p, Math.max(0, local), side);
+        c.restore();
+        continue;
+      }
+      let b = buffers.get(c);
+      if (!b || b.width !== side) {
+        b =
+          typeof document === "undefined"
+            ? new c.canvas.constructor(side, side)
+            : document.createElement("canvas");
+        b.width = b.height = side;
+        buffers.set(c, b);
+      }
+      const ctx = b.getContext("2d");
+      ctx.clearRect(0, 0, side, side);
+      ctx.save();
+      ctx.translate((p.x * side) / 256, (p.y * side) / 256);
+      layer(ctx, p, Math.max(0, local), side);
+      ctx.restore();
+      c.save();
+      c.globalCompositeOperation = p.blend;
+      c.globalAlpha = p.opacity / 100;
+      c.drawImage(b, 0, 0);
+      c.restore();
+    }
   }
   function layer(c, p, t, side) {
-    if (t < p.start / 100) return;
-    t = (t - p.start / 100) / (1 - p.start / 100);
     const a = t * tau,
       u = 0.5 - 0.5 * Math.cos(a),
       f = p.power / 100,
@@ -171,6 +236,110 @@
           path([polar(R - 10, z), polar(R - (j % 2 ? 14 : 18), z)], 1.4, 0.65);
         }
         c.restore();
+      }
+    }
+    // Each rank adds motion at a different radius. Keep the core silhouette readable.
+    if (p.tier) {
+      const gold = "#ffb641";
+      for (let i = 0; i < 6; i++) {
+        const h = a + (i * tau) / 6;
+        const R = 165 + 13 * Math.sin(2 * a + (i * tau) / 3);
+        glow(...polar(R, h), 40, 0.58);
+        star(...polar(R, h), 9 + 6 * u);
+        arc(R, h - 0.48, 0.44, 2, 0.68);
+      }
+      if (p.tier >= 2) {
+        for (let i = 0; i < 18; i++) {
+          c.save();
+          c.rotate((i * tau) / 18 - a / 3);
+          const d = 190 + 7 * Math.cos(a + 2 * i);
+          path(
+            [
+              [d - 13, 0],
+              [d, 5],
+              [d + 16, 0],
+              [d, -5],
+              [d - 13, 0],
+            ],
+            1.8,
+            0.95,
+          );
+          path(
+            [
+              [d - 6, 0],
+              [d + 11, 0],
+            ],
+            2,
+            0.87,
+            ice,
+          );
+          c.restore();
+        }
+      }
+      if (p.tier >= 3) {
+        for (let i = 0; i < 3; i++) {
+          const h = (i * tau) / 3 - a;
+          for (let j = 0; j < 25; j++) {
+            const q = j / 25,
+              R = 215 - 66 * q * q,
+              z = h - q * 1.66;
+            arc(R, z, 0.077, 5 * (1 - q), 1 - q * 0.93, j < 5 ? ice : col, 4);
+            if (j % 3 === 0) glow(...polar(R, z), 22, 0.46 * (1 - q));
+          }
+          star(...polar(215, h), 24);
+        }
+      }
+      if (p.tier >= 4) {
+        for (let i = 0; i < 8; i++) {
+          c.save();
+          c.rotate((i * tau) / 8 + a / 8);
+          const d = 224 + 10 * u;
+          path(
+            [
+              [181, 0],
+              [211, 10],
+              [d + 14, 0],
+              [211, -10],
+              [181, 0],
+            ],
+            2,
+            0.96,
+            gold,
+          );
+          path(
+            [
+              [195, 0],
+              [211, 6],
+              [d + 8, 0],
+              [211, -6],
+            ],
+            1,
+            0.87,
+            gold,
+            true,
+          );
+          glow(211, 0, 32, 0.68, gold);
+          gem(211, 0, 9);
+          arc(210, 0.08, 0.61, 1.6, 0.85, gold);
+          c.restore();
+        }
+      }
+      if (p.tier === 5) {
+        for (let i = 0; i < 12; i++) {
+          const h = (i * tau) / 12 + a / 6;
+          const pts = [];
+          for (let j = 0; j < 17; j++) {
+            const R = 138 + j * 6 + Math.sin(19 * i + 9 * j + a * 4) * 8;
+            pts.push(
+              polar(R, h + j * 0.019 + 0.03 * Math.sin(i * 4 + j * 7 + a * 6)),
+            );
+          }
+          path(pts, 5, 0.32, "#ff4499");
+          path(pts, 1.5, 0.99, ice);
+          glow(...pts[16], 32, 0.95, "#ff348d");
+          star(...pts[16], 8 + 10 * u);
+        }
+        arc(126 + t * 124, 0, tau, 3, Math.sin(t * Math.PI) * 0.72, "#ff8fc5");
       }
     }
     function cut(h) {
@@ -410,5 +579,5 @@
     }
     c.restore();
   }
-  root.Flare = { all, recipe, draw };
+  root.Flare = { all, recipe, draw, tiers, track, range };
 })(globalThis);

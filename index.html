@@ -336,6 +336,240 @@
         height: 38px;
       }
     }
+
+    main {
+      grid-template-columns: 214px minmax(0, 1fr) 278px;
+    }
+    section {
+      padding: 16px;
+      gap: 12px;
+    }
+    aside:last-child {
+      padding: 16px 18px;
+    }
+    #presets canvas {
+      width: 40px;
+      height: 40px;
+    }
+    #controls > div,
+    #global > div {
+      margin: 13px 0;
+      font-size: 12px;
+    }
+    hr {
+      margin: 15px 0;
+    }
+    #blend {
+      width: 100%;
+      margin-top: 13px;
+      padding: 7px;
+    }
+    #tiers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 13px;
+    }
+    #tiers button {
+      padding: 7px 0;
+      color: var(--tone);
+      font-size: 12px;
+    }
+    #tiers .on {
+      background: color-mix(in srgb, var(--tone) 16%, #171926);
+      border-color: var(--tone);
+    }
+    .panel {
+      padding: 13px;
+      --rail: 152px;
+    }
+    .panel button {
+      padding: 7px 11px;
+    }
+    #ruler,
+    .track {
+      display: grid;
+      grid-template-columns: var(--rail) minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      margin: 6px 0;
+    }
+    #ruler {
+      height: 24px;
+      font: 11px monospace;
+      color: #abb2cb;
+    }
+    #ruler input {
+      margin: 0;
+    }
+    .track .label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow: hidden;
+    }
+    .track button {
+      background: transparent;
+      border: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12px;
+      padding: 6px;
+      color: #b4bace;
+    }
+    .track .eye {
+      flex: none;
+      color: var(--tone);
+    }
+    .selected .label {
+      background: #302946;
+      border-radius: 5px;
+    }
+    .selected button {
+      color: white;
+    }
+    .lane {
+      height: 31px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #353a4d 0 1px,
+          transparent 1px var(--step)
+        ),
+        #0e1019;
+      position: relative;
+      border-radius: 5px;
+      cursor: crosshair;
+    }
+    .clip {
+      position: absolute;
+      inset-block: 2px;
+      border: 1px solid var(--tone);
+      background: color-mix(in srgb, var(--tone) 24%, #141727);
+      color: var(--tone);
+      font:
+        600 11px/25px "Segoe UI",
+        sans-serif;
+      text-align: center;
+      border-radius: 5px;
+      cursor: grab;
+      touch-action: none;
+      overflow: hidden;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .selected .clip {
+      box-shadow: 0 0 0 1px #e1d6ff;
+      background: color-mix(in srgb, var(--tone) 39%, #111421);
+      color: white;
+    }
+    .clip i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: min(14px, 33%);
+      cursor: ew-resize;
+      background: linear-gradient(#ffffffb0, #ffffffb0) center/2px 12px
+        no-repeat;
+    }
+    .clip i:first-child {
+      left: 0;
+    }
+    .clip i:last-child {
+      right: 0;
+    }
+    .lane:after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      left: var(--pos);
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 6px #fff7;
+      pointer-events: none;
+    }
+    #tools {
+      margin-top: 12px;
+      gap: 6px;
+    }
+    #tools button {
+      padding: 5px 9px;
+    }
+    button:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+    #stage {
+      min-height: 330px;
+    }
+    @media (max-width: 1080px) {
+      main {
+        grid-template-columns: 180px minmax(0, 1fr) 220px;
+      }
+      section,
+      aside:last-child {
+        padding: 10px;
+      }
+      .panel {
+        --rail: 110px;
+      }
+      #tools small {
+        display: none;
+      }
+    }
+    @media (max-width: 830px) {
+      main {
+        display: flex;
+      }
+      aside:first-child hr,
+      aside:first-child > b {
+        display: none;
+      }
+      #global {
+        display: flex;
+        gap: 16px;
+      }
+      #global > div {
+        flex: 1;
+        margin-bottom: 0;
+      }
+      .panel {
+        --rail: 101px;
+        padding: 9px;
+      }
+      .panel .row {
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .panel button {
+        padding: 5px 7px;
+        font-size: 12px;
+      }
+      .track button {
+        padding: 4px;
+      }
+      #sub {
+        display: none;
+      }
+    }
+    #tools label {
+      font-size: 12px;
+      color: #bdc6de;
+    }
+    #tools input {
+      width: 49px;
+      padding: 4px;
+      border: 1px solid #42455a;
+      background: #111521;
+      border-radius: 4px;
+    }
+    #tools {
+      flex-wrap: wrap;
+    }
+    .panel > .row {
+      flex-wrap: wrap;
+    }
   </style>
   <header>
     <svg width="32" height="38" viewBox="0 0 32 38">
@@ -344,7 +578,7 @@
         fill="#70e6fb"
         d="m26 1 1.5 5L32 8l-4.5 1.5L26 14l-1.5-4.5L20 8l4.5-2z"
       /></svg
-    ><strong>SkillFlare</strong><b class="badge">STUDIO</b>
+    ><strong>SkillFlare</strong><b class="badge">STUDIO 0.2</b>
     <button class="push" id="lang">EN</button
     ><label class="btn"
       ><span data-en="Open JSON">JSON 열기</span
@@ -363,6 +597,9 @@
         ><span class="push num">10</span>
       </h3>
       <div id="presets"></div>
+      <hr />
+      <b data-en="Playback">전체 재생 설정</b>
+      <div id="global"></div>
     </aside>
     <section>
       <div class="row">
@@ -387,31 +624,43 @@
           ><button id="prev" aria-label="Previous">‹</button
           ><button id="next" aria-label="Next">›</button
           ><b id="count" class="num"></b
-          ><small class="push" data-en="Loop">반복 재생</small>
+          ><button class="push" id="blank" data-en="New">새 작업</button
+          ><button id="demo" data-en="Add demo">데모 추가</button>
+          <button class="primary" id="add" data-en="+ Layer">＋ 레이어</button>
         </div>
-        <canvas id="strip" height="94" width="1200"></canvas
-        ><input type="range" aria-label="Frame" min="0" id="seek" />
+        <div id="ruler">
+          <span id="total"></span
+          ><input type="range" aria-label="Frame" min="0" id="seek" />
+        </div>
+        <div id="tracks"></div>
+        <div id="tools" class="row">
+          <button id="up" aria-label="Move up">↑</button
+          ><button id="down" aria-label="Move down">↓</button
+          ><button id="copy" data-en="Duplicate">복제</button
+          ><button id="del" data-en="Delete">삭제</button
+          ><label class="push"
+            ><span data-en="First">시작</span>
+            <input type="number" id="first" min="1" /></label
+          ><label
+            ><span data-en="Last">끝</span>
+            <input type="number" id="last" min="1"
+          /></label>
+        </div>
       </div>
     </section>
     <aside>
       <div class="row">
-        <b data-en="Properties">효과 설정</b
+        <b data-en="Layer properties">레이어 설정</b
         ><button class="push" id="reset" data-en="Reset">초기화</button>
       </div>
+      <div id="tiers"></div>
       <hr />
       <div class="row">
         <span data-en="Color">색상</span><output class="push" id="hex"></output
         ><input type="color" id="color" aria-label="Color" />
       </div>
       <div id="colors"></div>
-      <div class="row" style="margin-top: 18px">
-        <select
-          style="min-width: 0; flex: 1"
-          id="overlay"
-          aria-label="Second effect"
-        ></select
-        ><input type="color" id="tint" aria-label="Second color" />
-      </div>
+      <select id="blend" aria-label="Blend mode"></select>
       <div id="controls"></div>
       <hr />
       <h3 data-en="Base layer">원본 레이어</h3>

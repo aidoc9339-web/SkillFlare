@@ -2,8 +2,31 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { render, all } from "./render.mjs";
-const server = new McpServer({ name: "skillflare", version: "0.1.0" });
+const server = new McpServer({ name: "skillflare", version: "0.2.0" });
 const number = (lo, hi) => z.number().int().min(lo).max(hi).optional();
+const id = z.enum(all.map((a) => a[0]));
+const extra = {
+  tier: number(0, 5),
+  end: number(1, 100),
+  opacity: number(0, 100),
+  x: number(-128, 128),
+  y: number(-128, 128),
+  visible: z.boolean().optional(),
+  blend: z.enum(["lighter", "screen", "source-over"]).optional(),
+};
+const layer = z.object({
+  id,
+  ...extra,
+  start: number(0, 99),
+  particles: number(0, 120),
+  power: number(0, 100),
+  size: z.number().min(20).max(120).optional(),
+  angle: number(-180, 180),
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
+});
 server.registerTool(
   "skillflare_preview",
   {
@@ -16,15 +39,17 @@ server.registerTool(
         .regex(/^#[0-9a-f]{6}$/i)
         .optional(),
       delay: number(0, 60),
-      id: z.enum(all.map((a) => a[0])),
+      id: id.optional(),
+      ...extra,
+      layers: z.array(layer).min(1).max(8).optional(),
       color: z
         .string()
         .regex(/^#[0-9a-f]{6}$/i)
         .optional(),
       particles: number(0, 120),
       angle: number(-180, 180),
-      start: number(0, 60),
-      size: number(40, 120),
+      start: number(0, 99),
+      size: z.number().min(20).max(120).optional(),
       power: number(0, 100),
       fps: number(6, 48),
       frames: number(8, 48),

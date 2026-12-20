@@ -50,12 +50,66 @@ test("real stdio MCP round trip", async () => {
       name: "skillflare_preview",
       arguments: { id: "blade", color: "#ff0055", frame: 3 },
     });
-    assert.equal(JSON.parse(result.content[0].text).color, "#ff0055");
+    assert.equal(JSON.parse(result.content[0].text).layers[0].color, "#ff0055");
     assert.deepEqual(
       Buffer.from(result.content[1].data, "base64"),
       render({ id: "blade", color: "#ff0055" }, 3).png,
     );
+    const args = {
+      layers: [
+        { id: "fire", tier: 5 },
+        { id: "star", start: 24, opacity: 70, blend: "screen" },
+      ],
+      frame: 10,
+    };
+    const multi = await client.callTool({
+      name: "skillflare_preview",
+      arguments: args,
+    });
+    assert.deepEqual(
+      Buffer.from(multi.content[1].data, "base64"),
+      render(args, 10).png,
+    );
   } finally {
     await client.close();
   }
+});
+test("six distinct ranks and bounded timeline", () => {
+  assert.equal(
+    new Set(
+      Array.from({ length: 6 }, (_, tier) =>
+        render({ id: "slash", tier }, 10).png.toString("base64"),
+      ),
+    ).size,
+    6,
+  );
+  for (const v of [
+    { layers: [] },
+    { layers: Array(9).fill({ id: "bolt" }) },
+    { tier: 6 },
+    { start: 30, end: 30 },
+    { opacity: -1 },
+  ])
+    assert.throws(() => recipe(v));
+  const empty = render({ visible: false }, 0).png;
+  const v = {
+    layers: [
+      { id: "heal", start: 25, end: 50 },
+      { id: "nova", visible: false },
+    ],
+  };
+  for (let i of [0, 5, 12, 23]) assert.deepEqual(render(v, i).png, empty);
+  for (let i of [6, 11]) assert.notDeepEqual(render(v, i).png, empty);
+  assert.notDeepEqual(render({ id: "fire", start: 99 }, 23).png, empty);
+  assert.deepEqual(render({ opacity: 0 }, 0).png, empty);
+  const old = { id: "blade", overlay: "bolt", delay: 30 };
+  assert.deepEqual(recipe(recipe(old)), recipe(old));
+  const layers = [
+    { id: "nova", blend: "source-over" },
+    { id: "fire", blend: "source-over", opacity: 85 },
+  ];
+  assert.notDeepEqual(
+    render({ layers }, 6).png,
+    render({ layers: [...layers].reverse() }, 6).png,
+  );
 });

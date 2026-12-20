@@ -1,0 +1,23 @@
+{
+  "frames": 32,
+  "fps": 24,
+  "layers": [
+    { "id": "nova", "tier": 5, "size": 82, "particles": 32 },
+    {
+      "id": "blade",
+      "start": 18,
+      "end": 82,
+      "size": 75,
+      "color": "#ce80ff",
+      "opacity": 76
+    },
+    {
+      "id": "bolt",
+      "color": "#ffd078",
+      "start": 40,
+      "end": 68,
+      "opacity": 80,
+      "size": 78
+    }
+  ]
+}

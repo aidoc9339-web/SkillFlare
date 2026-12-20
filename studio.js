@@ -1,13 +1,20 @@
 "use strict";
 const $ = (id) => document.getElementById(id),
-  { recipe, all, draw } = Flare;
-let p = recipe(),
+  { recipe, all, draw, tiers, track } = Flare;
+const demo = [
+  { id: "nova", tier: 4, size: 82, particles: 38 },
+  { id: "blade", color: "#ce80ff", size: 74, start: 18, end: 82, opacity: 76 },
+  { id: "bolt", color: "#ffd078", start: 40, end: 68, opacity: 80, size: 78 },
+];
+let p = recipe({ layers: demo }),
+  active = 0,
   n = 0,
   en = false,
   playing = true,
   last = 0,
   img = null,
-  thumbs = [];
+  drag = null;
+const current = () => p.layers[active];
 const say = (a, b) => (en ? b : a);
 function info() {
   $("msg").textContent = img
@@ -45,32 +52,202 @@ function preview() {
   $("count").textContent = n + 1 + " / " + p.frames;
   $("time").textContent = (n / p.fps).toFixed(2) + " s";
   $("seek").value = n;
-  const bar = $("strip"),
-    d = bar.getContext("2d"),
-    w = bar.width / thumbs.length;
-  d.clearRect(0, 0, bar.width, 94);
-  thumbs.forEach((x, i) => {
-    d.fillStyle =
-      i === Math.floor((n * thumbs.length) / p.frames) ? "#534879" : "#0c0e16";
-    d.fillRect(i * w, 0, w - 4, 94);
-    d.drawImage(x, i * w + (w - 94) / 2, 0, 94, 94);
-  });
+  $("tracks").style.setProperty("--pos", (100 * n) / p.frames + "%");
 }
 function update() {
   n %= p.frames;
   $("seek").max = p.frames - 1;
   $("rate").textContent = p.fps + " FPS";
-  $("color").value = p.color;
-  $("hex").value = p.color.toUpperCase();
-  thumbs = Array.from({ length: 12 }, (_, i) => {
-    const x = canvas(94);
-    render(x.getContext("2d"), Math.floor((i * p.frames) / 12), 94);
-    return x;
-  });
+  $("color").value = current().color;
+  $("hex").value = current().color.toUpperCase();
+  const [first, last] = Flare.range(current(), p.frames);
+  $("first").max = last + 1;
+  $("last").min = first + 1;
+  $("last").max = p.frames;
+  $("first").value = first + 1;
+  $("last").value = last + 1;
+  $("total").textContent =
+    p.layers.length + " / 8 · " + (p.frames / p.fps).toFixed(2) + " s";
+  $("tracks").style.setProperty("--step", 100 / p.frames + "%");
+  for (const [i, row] of [...$("tracks").children].entries()) {
+    const l = p.layers[i],
+      bar = row.querySelector(".clip");
+    row.classList.toggle("selected", active === i);
+    row.style.setProperty("--tone", l.color);
+    bar.style.left = l.start + "%";
+    bar.style.width = l.end - l.start + "%";
+    bar.style.opacity = l.visible ? 1 : 0.35;
+    const text =
+      tiers[l.tier][en ? 1 : 0] + " · " + l.start + "–" + l.end + "%";
+    bar.title = text;
+    bar.querySelector("span").textContent = bar.clientWidth > 130 ? text : "";
+  }
   preview();
 }
+for (const id of ["first", "last"])
+  $(id).onchange = (e) => {
+    const box = e.target;
+    if (!box.value || !box.checkValidity()) {
+      update();
+      return;
+    }
+    n = Number(box.value) - 1;
+    play(false);
+    if (id === "first") current().start = Math.floor((n * 100) / p.frames);
+    else current().end = Math.floor(((n + 1) * 100) / p.frames);
+    if (current().start >= current().end)
+      current().start = Math.floor((n * 100) / p.frames);
+    update();
+  };
+$("blank").onclick = () => {
+  if (
+    !confirm(
+      say(
+        "저장하지 않은 변경을 지우고 새 작업을 시작할까요?",
+        "Discard unsaved edits and start a new project?",
+      ),
+    )
+  )
+    return;
+  p = recipe();
+  active = n = 0;
+  img = null;
+  setup();
+};
+function timeline() {
+  $("tracks").replaceChildren();
+  p.layers.forEach((l, i) => {
+    const el = document.createElement("div");
+    el.className = "track";
+    el.innerHTML =
+      '<div class="label"><button class="eye"></button><button class="choose"></button></div><div class="lane"><div class="clip"><i data-edge="start"></i><span></span><i data-edge="end"></i></div></div>';
+    const [eye, name] = el.querySelectorAll("button"),
+      lane = el.querySelector(".lane"),
+      clip = el.querySelector(".clip");
+    eye.textContent = l.visible ? "●" : "○";
+    eye.title = say("표시 전환", "Visibility");
+    eye.onclick = () => {
+      l.visible = !l.visible;
+      setup();
+    };
+    name.textContent =
+      i + 1 + "  " + all.find((v) => v[0] === l.id)[en ? 2 : 1];
+    name.onclick = () => {
+      active = i;
+      const [a, b] = Flare.range(l, p.frames);
+      if (n < a || n > b) n = a;
+      setup();
+    };
+    lane.onclick = (e) => {
+      if (e.target === lane)
+        seek(
+          Math.min(
+            p.frames - 1,
+            Math.floor((e.offsetX / lane.clientWidth) * p.frames),
+          ),
+        );
+    };
+    clip.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      play(false);
+      active = i;
+      drag = {
+        x: e.clientX,
+        start: l.start,
+        end: l.end,
+        edge: e.target.dataset.edge,
+        width: lane.clientWidth,
+      };
+      clip.setPointerCapture(e.pointerId);
+      update();
+    };
+    clip.onpointermove = (e) => {
+      if (!drag || !clip.hasPointerCapture(e.pointerId)) return;
+      const d = Math.round(((e.clientX - drag.x) * 100) / drag.width);
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      if (!d && drag.start === l.start && drag.end === l.end) return;
+      const min = Math.ceil(100 / p.frames);
+      if (drag.edge === "start")
+        l.start = clamp(drag.start + d, 0, Math.max(0, l.end - min));
+      else if (drag.edge === "end")
+        l.end = clamp(drag.end + d, Math.min(100, l.start + min), 100);
+      else {
+        const shift = clamp(d, -drag.start, 100 - drag.end);
+        l.start = drag.start + shift;
+        l.end = drag.end + shift;
+      }
+      n = Flare.range(l, p.frames)[drag.edge === "end" ? 1 : 0];
+      update();
+    };
+    clip.onlostpointercapture = () => {
+      drag = null;
+      setup();
+    };
+    $("tracks").append(el);
+  });
+  $("add").disabled = $("copy").disabled = p.layers.length === 8;
+  $("demo").disabled = p.layers.length > 5;
+  $("del").disabled = p.layers.length === 1;
+  $("up").disabled = active === 0;
+  $("down").disabled = active === p.layers.length - 1;
+}
+function append(...ls) {
+  p.layers.push(...ls.map(track));
+  active = p.layers.length - ls.length;
+  setup();
+}
+$("demo").onclick = () => append(...demo);
+$("add").onclick = () =>
+  append({
+    id: current().id === "slash" ? "fire" : "slash",
+    size: 76,
+    opacity: 85,
+  });
+$("copy").onclick = () => append({ ...current() });
+$("del").onclick = () => {
+  p.layers.splice(active, 1);
+  active = Math.min(active, p.layers.length - 1);
+  setup();
+};
+for (const [btn, dir] of [
+  ["up", -1],
+  ["down", 1],
+])
+  $(btn).onclick = () => {
+    const l = p.layers.splice(active, 1)[0];
+    active += dir;
+    p.layers.splice(active, 0, l);
+    setup();
+  };
 function setup() {
-  const a = all.find((v) => v[0] === p.id);
+  const l = current();
+  timeline();
+  $("tiers").replaceChildren();
+  tiers.forEach(([ko, eng, tone], i) => {
+    const b = document.createElement("button");
+    b.textContent = say(ko, eng);
+    b.classList.toggle("on", l.tier === i);
+    b.style.setProperty("--tone", tone);
+    b.onclick = () => {
+      l.tier = i;
+      setup();
+    };
+    $("tiers").append(b);
+  });
+  $("blend").replaceChildren(
+    ...[
+      ["lighter", "빛 더하기", "Add"],
+      ["source-over", "일반 합성", "Normal"],
+      ["screen", "스크린", "Screen"],
+    ].map(([mode, ko, eng]) => new Option(say(ko, eng), mode)),
+  );
+  $("blend").value = l.blend;
+  $("blend").onchange = (e) => {
+    l.blend = e.target.value;
+    update();
+  };
+
+  const a = all.find((v) => v[0] === l.id);
   $("title").textContent = a[en ? 2 : 1];
   $("sub").textContent = a[en ? 1 : 2];
   $("presets").replaceChildren();
@@ -81,52 +258,50 @@ function setup() {
     button.innerHTML =
       "<span>" + v[en ? 2 : 1] + "<small>" + v[en ? 1 : 2] + "</small></span>";
     button.prepend(ic);
-    button.classList.toggle("chosen", v[0] === p.id);
+    button.classList.toggle("chosen", v[0] === l.id);
     button.onclick = () => {
-      p = recipe({ ...p, id: v[0], color: v[3] });
-      n = 0;
+      l.id = v[0];
+      l.color = v[3];
+      l.visible = true;
+      n = Math.min(p.frames - 1, Math.ceil((l.start * p.frames) / 100));
       setup();
     };
     $("presets").append(button);
   }
-  $("overlay").replaceChildren(
-    new Option(say("＋ 효과 겹치기", "+ Layer effect"), ""),
-  );
-  for (const v of all) $("overlay").add(new Option(v[en ? 2 : 1], v[0]));
-  $("overlay").value = p.overlay || "";
-  $("tint").hidden = !p.overlay;
-  $("tint").value = p.tint || "#ffffff";
   $("controls").replaceChildren();
+  $("global").replaceChildren();
   for (const [k, ko, eng, min, max] of [
-    ["delay", "추가 효과 시작 (%)", "Layer delay (%)", 0, 60],
+    ["opacity", "불투명도", "Opacity", 0, 100],
     ["power", "발광", "Glow", 0, 100],
     ["particles", "입자 수", "Particles", 0, 120],
-    ["size", "크기 (%)", "Scale (%)", 40, 120],
+    ["size", "크기 (%)", "Scale (%)", 20, 120],
     ["angle", "회전 (°)", "Angle (°)", -180, 180],
-    ["start", "시작 지점 (%)", "Delay (%)", 0, 60],
+    ["x", "가로 위치", "X offset", -128, 128],
+    ["y", "세로 위치", "Y offset", -128, 128],
     ["frames", "프레임 수", "Frames", 8, 48],
     ["fps", "재생 속도", "FPS", 6, 48],
   ]) {
-    if (k === "delay" && !p.overlay) continue;
+    const global = ["frames", "fps"].includes(k),
+      obj = global ? p : l;
     const d = document.createElement("div");
     d.innerHTML =
       '<label><span class="row">' +
       say(ko, eng) +
       '<output class="push">' +
-      p[k] +
+      Math.round(obj[k]) +
       '</output></span><input type="range" min="' +
       min +
       '" max="' +
       max +
       '" value="' +
-      p[k] +
+      Math.round(obj[k]) +
       '"></label>';
     d.querySelector("input").oninput = (e) => {
-      p[k] = Number(e.target.value);
-      d.querySelector("output").value = p[k];
+      obj[k] = Number(e.target.value);
+      d.querySelector("output").value = obj[k];
       update();
     };
-    $("controls").append(d);
+    $(global ? "global" : "controls").append(d);
   }
   info();
   update();
@@ -144,7 +319,7 @@ for (const col of [
   b.style.background = col;
   b.title = col;
   b.onclick = () => {
-    p.color = col;
+    current().color = col;
     update();
   };
   $("colors").append(b);
@@ -159,27 +334,20 @@ $("lang").onclick = () => {
   }
   setup();
 };
-$("overlay").onchange = (e) => {
-  p = recipe({ ...p, overlay: e.target.value, tint: undefined });
-  setup();
-};
-$("tint").oninput = (e) => {
-  p.tint = e.target.value;
-  update();
-};
 $("color").oninput = (e) => {
-  p.color = e.target.value;
+  current().color = e.target.value;
   update();
 };
 $("grid").onclick = () =>
   $("grid").setAttribute("aria-pressed", $("stage").classList.toggle("grid"));
 $("reset").onclick = () => {
-  p = recipe({ id: p.id });
+  p.layers[active] = track({ id: current().id });
   n = 0;
   setup();
 };
 function play(on) {
   playing = on;
+  last = performance.now();
   $("play").textContent = on ? "Ⅱ" : "▶";
 }
 function seek(i) {
@@ -190,13 +358,11 @@ function seek(i) {
 $("prev").onclick = () => seek(n - 1);
 $("next").onclick = () => seek(n + 1);
 $("seek").oninput = (e) => seek(+e.target.value);
-$("strip").onclick = (e) =>
-  seek(Math.floor((e.offsetX / $("strip").clientWidth) * p.frames));
 $("play").onclick = () => play(!playing);
 function save(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = p.id + name;
+  a.download = p.layers[0].id + name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
@@ -227,8 +393,9 @@ for (const key of ["load", "base"])
     try {
       if (key === "load") {
         const v = JSON.parse(await file.text());
-        if (!v?.id) throw Error("Missing id");
+        if (!v?.id && !v?.layers) throw Error("Missing id");
         p = recipe(v);
+        active = 0;
         img = null;
         n = 0;
       } else {
@@ -248,11 +415,12 @@ $("remove").onclick = () => {
 };
 function tick(now) {
   if (playing && now - last >= 1000 / p.fps) {
-    n = (n + 1) % p.frames;
+    n = (n + Math.floor(((now - last) * p.fps) / 1000)) % p.frames;
     last = now - ((now - last) % (1000 / p.fps));
     preview();
   }
   requestAnimationFrame(tick);
 }
+window.addEventListener("resize", update);
 setup();
 requestAnimationFrame(tick);
